@@ -1129,62 +1129,86 @@ document.addEventListener('DOMContentLoaded',init);
 
 
 </script>
- <style>
+<style>
   video::-webkit-media-controls,
+  video::-webkit-media-controls-panel,
+  video::-webkit-media-controls-play-button,
   video::-webkit-media-controls-start-playback-button,
-  video::-webkit-media-controls-overlay-play-button {
+  video::-webkit-media-controls-overlay-play-button,
+  video::-webkit-media-controls-enclosure {
     display: none !important;
-    -webkit-appearance: none !important;
     opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    pointer-events: none !important;
+    -webkit-appearance: none !important;
   }
-  .grid-thumb, .author-grid > div, .slide { background: #000 !important; }
-  .author-profile-avatar { flex-shrink: 0 !important; }
+  .slide, .grid-thumb, .author-grid > div {
+    background: #000 !important;
+  }
+  .slide video {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    background: #000 !important;
+  }
+  .slide video.vid-ready {
+    opacity: 1;
+  }
+  .author-profile-avatar {
+    flex-shrink: 0 !important;
+  }
 </style>
 <script>
-  (function fixVideoLoadingUI() {
+  (function fixAndroidVideoOverlay() {
     function toPoster(url) {
       return String(url || '').replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.jpg');
     }
 
-    function patchVideos() {
+    function patchAll() {
       document.querySelectorAll('video').forEach(v => {
         const src = v.getAttribute('src') || '';
         if (!src) return;
-        const poster = toPoster(src);
 
-        // В профиле и поиске заменяем <video muted> на быструю картинку-обложку
-        if (v.hasAttribute('muted') && !v.closest('.slide')) {
+        if (!v.closest('.slide')) {
           const img = document.createElement('img');
-          img.src = poster;
+          img.src = toPoster(src);
           img.style.cssText = v.style.cssText || 'width:100%;height:100%;object-fit:cover;background:#000;display:block;';
-          img.onerror = () => { img.style.background = '#000'; img.removeAttribute('src'); };
+          img.onerror = () => { img.removeAttribute('src'); img.style.background = '#000'; };
           v.replaceWith(img);
           return;
         }
 
-        // В ленте ставим чёрный фон, обложку и спиннер загрузки
-        if (!v.dataset.bsPatched) {
-          v.dataset.bsPatched = '1';
-          v.setAttribute('poster', poster);
+        if (!v.dataset.bsFixed) {
+          v.dataset.bsFixed = '1';
+          v.removeAttribute('poster');
           const slide = v.closest('.slide');
-          if (slide && !slide.querySelector('.video-loader')) {
-            const loader = document.createElement('div');
+          let loader = slide.querySelector('.video-loader');
+          if (!loader) {
+            loader = document.createElement('div');
             loader.className = 'video-loader';
             loader.innerHTML = '<div class="spinner"></div>';
             slide.appendChild(loader);
-            const hide = () => loader.classList.add('hidden');
-            v.addEventListener('loadeddata', hide);
-            v.addEventListener('playing', hide);
-            v.addEventListener('canplay', hide);
           }
+          const showVideo = () => {
+            v.classList.add('vid-ready');
+            loader.classList.add('hidden');
+          };
+          const showLoader = () => {
+            v.classList.remove('vid-ready');
+            loader.classList.remove('hidden');
+          };
+          v.addEventListener('loadeddata', showVideo);
+          v.addEventListener('playing', showVideo);
+          v.addEventListener('waiting', showLoader);
+          if (v.readyState >= 2) showVideo();
         }
       });
     }
 
-    const obs = new MutationObserver(patchVideos);
-    obs.observe(document.body, { childList: true, subtree: true });
-    patchVideos();
+    new MutationObserver(patchAll).observe(document.body, { childList: true, subtree: true });
+    patchAll();
   })();
 </script>
+
 </body>
 </html>
