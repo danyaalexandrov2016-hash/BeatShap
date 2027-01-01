@@ -1209,6 +1209,92 @@ document.addEventListener('DOMContentLoaded',init);
     patchAll();
   })();
 </script>
+<script>
+  (function sensitivePause() {
+    const origPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function() {
+      const slide = this.closest('.slide');
+      if (slide && slide.querySelector('.sensitive-overlay')) {
+        this.pause();
+        return Promise.resolve();
+      }
+      return origPlay.apply(this, arguments);
+    };
+    setInterval(() => {
+      document.querySelectorAll('.slide').forEach(s => {
+        const ov = s.querySelector('.sensitive-overlay');
+        const v = s.querySelector('video');
+        if (ov && v && !v.paused) v.pause();
+      });
+    }, 300);
+  })();
+</script>
+<script>
+  (function newVideosAtBottom() {
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+      const res = await origFetch.apply(this, arguments);
+      if (typeof url === 'string' && url.includes('/api/posts') && (!opts || !opts.method || opts.method === 'GET')) {
+        try {
+          const data = await res.clone().json();
+          if (data && Array.isArray(data.posts)) {
+            data.posts.reverse();
+            return new Response(JSON.stringify(data), {
+              status: res.status,
+              statusText: res.statusText,
+              headers: res.headers
+            });
+          }
+        } catch (e) {}
+      }
+      return res;
+    };
+  })();
+</script>
+<script>
+  (function autoModerationFilter() {
+    const badRoots = [
+      'хуй', 'хуе', 'хуё', 'хуя', 'пизд', 'еба', 'ебл', 'ёб', 'бля',
+      'сук', 'суч', 'муд', 'гандон', 'гондон', 'пидор', 'пидар', 'шлюх',
+      'долбоеб', 'долбоёб', 'уеб', 'уёб', 'залуп', 'мраз', 'твар', 'дебил', 'даун'
+    ];
+
+    function hasBadWords(text) {
+      const clean = String(text || '')
+        .toLowerCase()
+        .replace(/[@a4]/g, 'а')
+        .replace(/[e3]/g, 'е')
+        .replace(/[o0]/g, 'о')
+        .replace(/[u]/g, 'у')
+        .replace(/[x]/g, 'х')
+        .replace(/[y]/g, 'у')
+        .replace(/[p]/g, 'р')
+        .replace(/[c]/g, 'с')
+        .replace(/[^а-яё]/g, '');
+      return badRoots.some(root => clean.includes(root));
+    }
+
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+      if (typeof url === 'string' && opts && opts.method === 'POST' && typeof opts.body === 'string') {
+        if (url.includes('/comments') || url.includes('/api/posts')) {
+          try {
+            const payload = JSON.parse(opts.body);
+            const textToCheck = payload.text || payload.caption || '';
+            if (hasBadWords(textToCheck)) {
+              alert('Автомодерация BeatSnap: текст содержит недопустимые слова и не может быть опубликован.');
+              return new Response(JSON.stringify({ error: 'Заблокировано автомодерацией.' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json' }
+              });
+            }
+          } catch (e) {}
+        }
+      }
+      return origFetch.apply(this, arguments);
+    };
+  })();
+</script>
 
 </body>
 </html>
