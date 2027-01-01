@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BeatSnap</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body {
+    background: #000;
+    color: #fff;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    display: none;
+    flex: 1;
+    height: calc(100dvh - 58px);
+    position: relative;
+    overflow: hidden;
+    background: #000;
+  }
+  .screen.active {
+    display: block;
+  }
+
+  /* Верхняя навигация на Главной */
+  .top-header {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .brand-badge {
+    font-weight: 800;
+    font-size: 15px;
+    background: linear-gradient(90deg, #fff, #00d2ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 1px 6px rgba(0, 168, 255, 0.4);
+    pointer-events: auto;
+  }
+  .top-tabs {
+    display: flex;
+    gap: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    pointer-events: auto;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  .top-tabs span {
+    opacity: 0.65;
+    cursor: pointer;
+    padding-bottom: 4px;
+  }
+  .top-tabs span.active {
+    opacity: 1;
+    border-bottom: 2px solid #00a8ff;
+  }
+  .search-icon-btn {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  /* Вертикальная лента */
+  .feed {
+    height: 100%;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    background: #000;
+  }
+  .feed::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slide {
+    height: 100%;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Видео и фиксация бага серой иконки Play */
+  .slide video {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    display: block;
+  }
+  .slide video.portrait-vid {
+    object-fit: cover;
+  }
+  .slide video.landscape-vid {
+    object-fit: contain;
+    background: #000;
+  }
+
+  /* Кастомный прелоадер при буферизации/плохом интернете */
+  .video-loader {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 4;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .video-loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .spinner {
+    width: 38px;
+    height: 38px;
+    border: 3px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #00a8ff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Индикатор паузы по центру */
+  .pause-indicator {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    pointer-events: none;
+  }
+  .pause-indicator.show {
+    display: flex;
+  }
+
+  /* Фото-карусель (горизонтальный свайп) */
+  .carousel-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .carousel-track::-webkit-scrollbar {
+    display: none;
+  }
+  .carousel-item {
+    min-width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+  .carousel-item img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .photo-counter {
+    position: absolute;
+    top: 56px;
+    right: 14px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 12;
+  }
+  .carousel-dots {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.4);
+  }
+  .dot.active {
+    background: #00a8ff;
+    width: 14px;
+    border-radius: 4px;
+  }
+
+  /* Правая колонка действий (как на 2-м скриншоте) */
+  .right-actions {
+    position: absolute;
+    right: 10px;
+    bottom: 20px;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+  .author-avatar-wrap {
+    position: relative;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .author-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    object-fit: cover;
+    background: linear-gradient(135deg, #0051ff, #00d2ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .follow-badge {
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #00a8ff;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #000;
+  }
+  .action-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  }
+  .action-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s;
+  }
+  .action-item:active .action-icon {
+    transform: scale(0.88);
+  }
+  .action-item.liked svg {
+    fill: #00a8ff;
+    stroke: #00a8ff;
+  }
+  .action-item.saved svg {
+    fill: #ffd000;
+    stroke: #ffd000;
+  }
+
+  /* Описание снизу слева */
+  .bottom-info {
+    position: absolute;
+    left: 14px;
+    right: 74px;
+    bottom: 18px;
+    z-index: 15;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+    pointer-events: none;
+  }
+  .bottom-info * {
+    pointer-events: auto;
+  }
+  .author-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .author-name {
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .views-pill {
+    font-size: 11px;
+    background: rgba(255,255,255,0.16);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .post-caption {
+    font-size: 13.5px;
+    line-height: 1.35;
+    word-break: break-word;
+    margin-bottom: 6px;
+  }
+  .warning-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0, 168, 255, 0.22);
+    border: 1px solid rgba(0, 168, 255, 0.5);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin-top: 3px;
+    margin-right: 4px;
+  }
+
+  /* Экран предупреждения о чувствительном контенте */
+  .sensitive-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 14, 0.94);
+    backdrop-filter: blur(14px);
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 12px;
+  }
+  .sensitive-btn {
+    background: #00a8ff;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Нижняя панель навигации (5 вкладок как на скриншоте) */
+  .bottom-nav {
+    height: 58px;
+    background: #000;
+    border-top: 1px solid #1d1d1f;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 30;
+  }
+  .nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #888;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 58px;
+  }
+  .nav-tab.active {
+    color: #fff;
+  }
+  .nav-tab svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Кнопка "+" без смайлика с сине-белым свечением */
+  .plus-button {
+    width: 44px;
+    height: 30px;
+    background: #fff;
+    color: #000;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: -3px 0 0 #00d2ff, 3px 0 0 #0051ff;
+  }
+
+  /* Модальные окна */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 60;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal.open {
+    display: flex;
+  }
+  .modal.center {
+    align-items: center;
+    padding: 16px;
+  }
+  .sheet {
+    background: #18181b;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 18px 18px 0 0;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .modal.center .sheet {
+    border-radius: 18px;
+  }
+  .sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .close-btn {
+    cursor: pointer;
+    color: #aaa;
+    font-size: 20px;
+    padding: 2px 6px;
+  }
+
+  .field {
+    width: 100%;
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #fff;
+    font-size: 14px;
+  }
+  .stats-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stats-inputs label {
+    font-size: 11px;
+    color: #a1a1aa;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #e4e4e7;
+    cursor: pointer;
+  }
+  .check-row input {
+    accent-color: #00a8ff;
+    width: 16px;
+    height: 16px;
+  }
+  .primary-btn {
+    background: linear-gradient(90deg, #007bff, #00a8ff);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .primary-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .secondary-btn {
+    background: #27272a;
+    color: #fff;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 11px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  /* Меню «Поделиться / Скачать» */
+  .share-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .share-card {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .share-card:hover {
+    border-color: #00a8ff;
+  }
+
+  /* Профиль и Авторизация */
+  .page-scroll {
+    height: 100%;
+    overflow-y: auto;
+    background: #09090b;
+  }
+  .auth-box {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    gap: 14px;
+  }
+  .profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 16px;
+    border-bottom: 1px solid #1f1f23;
+  }
+  .profile-pic {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0051ff, #00d2ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    object-fit: cover;
+    cursor: pointer;
+    border: 2px solid #00a8ff;
+    margin-bottom: 10px;
+  }
+  .profile-counts {
+    display: flex;
+    gap: 28px;
+    margin: 14px 0;
+    text-align: center;
+  }
+  .profile-tabs {
+    display: flex;
+    border-bottom: 1px solid #1f1f23;
+  }
+  .p-tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #888;
+    cursor: pointer;
+  }
+  .p-tab.active {
+    color: #fff;
+    border-bottom: 2px solid #00a8ff;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .grid-thumb {
+    aspect-ratio: 3/4;
+    background: #111;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .grid-thumb video, .grid-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .thumb-views {
+    position: absolute;
+    bottom: 5px;
+    left: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px #000;
+  }
+  .thumb-del {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* Поиск */
+  .search-overlay {
+    position: fixed;
+    inset: 0;
+    background: #09090b;
+    z-index: 55;
+    display: none;
+    flex-direction: column;
+    padding: 14px;
+    gap: 12px;
+  }
+  .search-overlay.open {
+    display: flex;
+  }
+
+  .light-modal {background:rgba(0,0,0,.42)}
+  .light-modal .sheet {background:#fff;color:#111;border-radius:24px 24px 0 0;padding:18px 16px 28px;gap:18px;max-height:86dvh}
+  .light-modal .sheet-head {color:#111;font-size:19px}
+  .light-modal .close-btn {color:#111;font-size:27px}
+  .share-sheet {min-height:390px}
+  .soon-friends {height:104px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:center;color:#999;font-size:14px}
+  .share-round-row {display:flex;gap:12px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+  .share-round-row button {flex:0 0 68px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;color:#222;font-size:12px}
+  .round {width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:27px;font-style:normal;font-weight:700}
+  .round.blue{background:#159bd3}.round.cobalt{background:#3478ef}.round.green{background:#19c66a}.round.mint{background:#20c86b}.round.facebook{background:#1877f2;font-family:Arial;font-size:37px}.round.pale{background:#f0f0f0;color:#555}
+  .utility-row{border-top:1px solid #eee;padding-top:16px}.utility-row .round{width:58px;height:58px}
+  .comments-sheet{height:min(76dvh,720px);padding-bottom:max(14px,env(safe-area-inset-bottom));gap:10px!important}
+  .sheet-grabber{width:38px;height:4px;border-radius:4px;background:#d5d5d5;align-self:center;margin:-7px 0 3px}
+  .centered-head{justify-content:center!important;position:relative;font-size:17px!important}.centered-head .close-btn{position:absolute;right:0}
+  .comments-list{flex:1;min-height:100px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:12px 2px}
+  .comment-item{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:start;color:#111}
+  .comment-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e4e9ef;display:flex;align-items:center;justify-content:center;color:#168dd0;font-weight:700}
+  .comment-user{color:#777;font-size:13px;font-weight:700;margin-bottom:4px}.comment-text{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+  .comment-meta{color:#999;font-size:12px;margin-top:8px;display:flex;gap:14px;align-items:center}
+  .comment-reply{border:0;background:none;color:#888;font-weight:600}.comment-like{border:0;background:none;color:#888;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+  .comment-like.active{color:#e84c75}
+  .comment-compose{display:flex;align-items:center;gap:9px;border-top:1px solid #eee;padding-top:12px;background:#fff}
+  .comment-compose .field{background:#f2f2f2;border:0;border-radius:28px;color:#111;padding:13px 15px;flex:1;min-width:0}
+  .my-comment-avatar{width:38px;height:38px;border-radius:50%;background:#167acb;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700}
+  .my-comment-avatar img{width:100%;height:100%;object-fit:cover}.send-comment{border:0;background:none;font-size:22px;color:#168bd0}
+  .author-profile-screen{position:fixed;inset:0;background:#fff;color:#111;z-index:70;display:none;overflow-y:auto}
+  .author-profile-screen.open{display:block}.author-profile-top{display:flex;align-items:center;padding:20px 18px 8px}
+  .author-profile-top button{border:0;background:none;font-size:32px;color:#111}
+  .author-profile-main{padding:8px 18px 18px}.author-profile-identity{display:flex;justify-content:space-between;align-items:center}
+  .author-profile-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;background:#cceaff;border:2px solid #d8efff}
+  .author-profile-name{font-size:30px;font-weight:800}.author-profile-handle{color:#888;font-size:14px;margin-top:5px}
+  .author-stats{display:flex;gap:26px;margin:22px 0}.author-stats strong{display:block;font-size:20px}.author-stats span{color:#888;font-size:12px}
+  .author-buttons{display:flex;gap:10px;margin-bottom:20px}.author-buttons button{border:0;border-radius:28px;padding:13px 20px;font-size:15px;font-weight:700;flex:1}
+  .author-follow{background:#159bd3;color:white}.author-message{background:#f0f0f0;color:#111}.author-bio{font-size:15px;line-height:1.4;margin-bottom:18px}
+  .author-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.author-grid img,.author-grid video{width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+
+  <!-- ЭКРАН 1: ГЛАВНАЯ -->
+  <div id="screen-home" class="screen active">
+    <div class="top-header">
+      <div class="brand-badge">BeatSnap</div>
+      <div class="top-tabs">
+        <span onclick="switchFeedFilter('following', this)">Подписки</span>
+        <span class="active" onclick="switchFeedFilter('all', this)">Рекомендации</span>
+      </div>
+      <div class="search-icon-btn" onclick="openSearch()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+      </div>
+    </div>
+
+    <div class="feed" id="feed">
+      <div id="empty-state" style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; color:#a1a1aa; gap:10px;">
+        <div style="font-size:18px; font-weight:700; color:#fff;">Добро пожаловать в BeatSnap</div>
+        <div style="font-size:13px;">Нажмите «+» внизу экрана, чтобы загрузить видео или фото-карусель (лимит 10 000)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: ДРУЗЬЯ -->
+  <div id="screen-friends" class="screen">
+    <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; color:#a1a1aa; gap:10px;">
+      <div style="font-size:18px; font-weight:700; color:#fff;">Вкладка «Друзья»</div>
+      <div style="font-size:13px;">Здесь отображаются ролики пользователей, на которых вы подписаны</div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: ВХОДЯЩИЕ (мессенджер PeerJS) -->
+  <div id="screen-inbox" class="screen">
+    <div class="page-scroll" id="bs-inbox-root" style="padding:16px; height:100%; box-sizing:border-box;">
+      <h3 style="text-align:center; margin:0 0 14px;">Входящие</h3>
+      <div id="bs-inbox-toolbar" style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" onclick="bsShowAdd()" style="flex:1;border:0;border-radius:10px;padding:12px;background:#087dff;color:#fff;font-weight:700;">+ Добавить</button>
+        <button type="button" onclick="bsShowSettings()" style="border:0;border-radius:10px;padding:12px 14px;background:#292d35;color:#fff;font-weight:700;">⚙️ Настройки</button>
+      </div>
+      <div id="bs-inbox-status" style="font-size:12px;color:#a1a1aa;text-align:center;margin:0 0 12px;">Подключение мессенджера…</div>
+      <div id="bs-inbox-view"></div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 4: ПРОФИЛЬ -->
+  <div id="screen-profile" class="screen">
+    <div class="page-scroll" id="profile-container"></div>
+  </div>
+
+  <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <nav class="bottom-nav">
+    <div class="nav-tab active" id="tab-home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+      <span>Главная</span>
+    </div>
+    <div class="nav-tab" id="tab-friends" onclick="switchTab('friends')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Друзья</span>
+    </div>
+    <div class="plus-button" onclick="openUpload()">+</div>
+    <div class="nav-tab" id="tab-inbox" onclick="switchTab('inbox')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>Входящие</span>
+    </div>
+    <div class="nav-tab" id="tab-profile" onclick="switchTab('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Профиль</span>
+    </div>
+  </nav>
+
+  <!-- МОДАЛЬНОЕ ОКНО ЗАГРУЗКИ (+) -->
+  <div class="modal center" id="upload-modal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <span>Новая публикация</span>
+        <span class="close-btn" onclick="closeUpload()">✕</span>
+      </div>
+      <div style="font-size:12px; color:#00a8ff; text-align:center;" id="limit-label">Загружено: 0 / 10 000</div>
+
+      <label for="media-input" style="border:1.5px dashed #3f3f46; background:#27272a; padding:18px; border-radius:12px; text-align:center; cursor:pointer;">
+        <div style="font-weight:600; font-size:14px;" id="file-chosen-text">Выбрать видео</div>
+        <div style="font-size:11px; color:#a1a1aa; margin-top:4px;">Видео длительностью от 2 до 30 секунд</div>
+      </label>
+      <input type="file" id="media-input" accept="video/*" style="display:none;">
+
+      
+      <input type="text" class="field" id="in-caption" placeholder="Описание и #хэштеги">
+
+      <div class="stats-inputs" style="display:none">
+        <label>Просмотры
+          <input type="text" class="field" id="in-views" placeholder="150K или 1.5M">
+        </label>
+        <label>Лайки
+          <input type="text" class="field" id="in-likes" placeholder="5000 или 1M">
+        </label>
+        <label>Комменты
+          <input type="text" class="field" id="in-comments" placeholder="1000 или 2.5M">
+        </label>
+      </div>
+
+      <label class="check-row"><input type="checkbox" id="chk-stunt"> Трюки выполнены профессионалами — не повторять</label>
+      <label class="check-row"><input type="checkbox" id="chk-ai"> Сгенерировано ИИ</label>
+      <label class="check-row"><input type="checkbox" id="chk-sensitive"> Чувствительный / шокирующий контент</label>
+
+      <button class="primary-btn" id="btn-publish" onclick="publishPost()" disabled>Опубликовать</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ПОДЕЛИТЬСЯ -->
+  <div class="modal light-modal" id="share-modal" onclick="if(event.target===this) closeModal('share-modal')">
+    <div class="sheet share-sheet">
+      <div class="sheet-head"><span>Отправить</span><span class="close-btn" onclick="closeModal('share-modal')">✕</span></div>
+      <div class="soon-friends">Скоро будет</div>
+      <div class="share-round-row">
+        <button onclick="repostCurrent()"><i class="round blue">↻</i><span>Репост</span></button>
+        <button onclick="copyShareLink()"><i class="round cobalt">↗</i><span>Ссылка</span></button>
+        <button onclick="shareExternal('whatsapp')"><i class="round green">◉</i><span>WhatsApp</span></button>
+        <button onclick="shareExternal('sms')"><i class="round mint">●</i><span>SMS</span></button>
+        <button onclick="shareExternal('facebook')"><i class="round facebook">f</i><span>Facebook</span></button>
+      </div>
+      <div class="share-round-row utility-row">
+        <button onclick="downloadCurrentMedia('original')"><i class="round pale">↓</i><span>Скачать</span></button>
+        <button onclick="showPostDetails()"><i class="round pale">i</i><span>Детали</span></button>
+        <button onclick="reportPost()"><i class="round pale">!</i><span>Жалоба</span></button>
+        <button onclick="markNotInterested()"><i class="round pale">♡</i><span>Неинтересно</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ШТОРКА КОММЕНТАРИЕВ -->
+  <div class="modal light-modal" id="comments-modal" onclick="if(event.target===this) closeModal('comments-modal')">
+    <div class="sheet comments-sheet" id="comments-sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head centered-head"><span id="comments-title">0 комментариев</span><span class="close-btn" onclick="closeModal('comments-modal')">✕</span></div>
+      <div id="comments-list" class="comments-list"></div>
+      <div class="comment-compose">
+        <div class="my-comment-avatar">B</div>
+        <input type="text" class="field" id="new-comment-input" placeholder="Добавить коммента..." onkeydown="if(event.key==='Enter') submitComment()">
+        <button class="send-comment" onclick="submitComment()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="author-profile-screen" id="author-profile-screen"><div id="author-profile-content"></div></div>
+
+
+  <div class="modal center open" id="auth-modal" style="z-index:100;align-items:center;padding:16px">
+    <div class="sheet" style="border-radius:18px;max-width:390px">
+      <div class="sheet-head"><span id="auth-title">Вход</span></div>
+      <div style="text-align:center;font-size:13px;color:#a1a1aa">Войдите или создайте аккаунт BeatSnap</div>
+      <input type="hidden" id="auth-mode" value="login">
+      <input class="field" id="auth-username" autocomplete="username" placeholder="Username">
+      <input class="field" id="auth-password" type="password" autocomplete="current-password" placeholder="Пароль">
+      <div id="auth-avatar-row" style="display:none"><label style="font-size:12px;color:#aaa">Аватарка (необязательно)</label><input class="field" id="auth-avatar" type="file" accept="image/*"></div>
+      <button class="primary-btn" id="auth-submit" onclick="authSubmit()">Войти</button>
+      <div id="auth-switch" style="font-size:13px;text-align:center;color:#aaa">Нет аккаунта? <a href="#" onclick="authMode('register');return false" style="color:#00a8ff">Зарегистрироваться</a></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПОИСК -->
+  <div class="search-overlay" id="search-overlay">
+    <div style="display:flex; gap:10px; align-items:center;">
+      <input type="text" class="field" id="search-input" placeholder="Поиск по описанию, автору или #хэштегам..." oninput="runSearch()">
+      <span class="close-btn" onclick="closeSearch()">Отмена</span>
+    </div>
+    <div id="search-results" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+<script>
+const API='/api';
+const CLOUD_NAME=window.BEATSNAP_CLOUD_NAME||'YOUR_CLOUDINARY_CLOUD_NAME';
+const UPLOAD_PRESET=window.BEATSNAP_UPLOAD_PRESET||'YOUR_UNSIGNED_UPLOAD_PRESET';
+let token=localStorage.getItem('beatsnap_token')||'';
+let userProfile=null,posts=[],activeCommentPostId=null,activeSharePostId=null,feedMode='all';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function metric(n){n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':String(n)}
+async function api(path,opts={}){const h={...(opts.headers||{})};if(token)h.Authorization='Bearer '+token;if(opts.body&&!(opts.body instanceof FormData))h['Content-Type']='application/json';const r=await fetch(API+path,{...opts,headers:h});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||'Ошибка сервера');return d}
+function showAuth(){let m=$('auth-modal');if(m)m.classList.add('open');document.querySelectorAll('.screen').forEach(x=>x.style.visibility='hidden');document.querySelector('.bottom-nav').style.visibility='hidden'}
+function hideAuth(){ $('auth-modal').classList.remove('open');document.querySelectorAll('.screen').forEach(x=>x.style.visibility='');document.querySelector('.bottom-nav').style.visibility=''}
+function authMode(mode){$('auth-title').textContent=mode==='register'?'Регистрация':'Вход';$('auth-submit').textContent=mode==='register'?'Создать аккаунт':'Войти';$('auth-avatar-row').style.display=mode==='register'?'block':'none';$('auth-switch').innerHTML=mode==='register'?'Уже есть аккаунт? <a href="#" onclick="authMode(\'login\');return false" style="color:#00a8ff">Войти</a>':'Нет аккаунта? <a href="#" onclick="authMode(\'register\');return false" style="color:#00a8ff">Зарегистрироваться</a>';$('auth-mode').value=mode}
+async function cloudUpload(file,resource='video'){if(!CLOUD_NAME||CLOUD_NAME.startsWith('YOUR_')||!UPLOAD_PRESET||UPLOAD_PRESET.startsWith('YOUR_'))throw Error('Сначала настройте Cloudinary: CLOUD_NAME и unsigned upload preset в index.html.');const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);const endpoint=`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resource}/upload`;const r=await fetch(endpoint,{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw Error(d.error?.message||'Cloudinary upload failed');return d}
+async function authSubmit(){const mode=$('auth-mode').value,username=$('auth-username').value.trim().replace(/^@/,'').toLowerCase(),password=$('auth-password').value;if(!username||!password)return alert('Введите username и пароль.');if(mode==='register'&&password.length<8)return alert('Пароль должен содержать минимум 8 символов.');let avatarUrl=null;try{if(mode==='register'&&$('auth-avatar').files[0]){const a=await cloudUpload($('auth-avatar').files[0],'image');avatarUrl=a.secure_url}const d=await api('/auth/'+mode,{method:'POST',body:JSON.stringify({username,password,avatarUrl})});token=d.token;userProfile=d.user;localStorage.setItem('beatsnap_token',token);localStorage.setItem('beatsnap_expires',String(Date.now()+365*864e5));hideAuth();await loadPosts();renderProfile()}catch(e){alert(e.message)}}
+async function logoutProfile(){try{await api('/auth/logout',{method:'POST'})}catch{}token='';userProfile=null;localStorage.removeItem('beatsnap_token');localStorage.removeItem('beatsnap_expires');showAuth();authMode('login')}
+async function init(){if(!token){showAuth();return}if(Number(localStorage.getItem('beatsnap_expires')||0)<Date.now()){token='';localStorage.removeItem('beatsnap_token');showAuth();return}try{const d=await api('/me');userProfile=d.user;hideAuth();await loadPosts();renderProfile()}catch{token='';localStorage.removeItem('beatsnap_token');showAuth()}}
+async function loadPosts(){try{const d=await api('/posts?feed='+feedMode);posts=d.posts||[];renderFeed();renderProfile()}catch(e){console.error(e);}}
+function switchTab(tab){if(!userProfile){showAuth();return}document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));$('screen-'+tab).classList.add('active');$('tab-'+tab).classList.add('active');if(tab==='profile')renderProfile();document.querySelectorAll('video').forEach(v=>{if(tab!=='home')v.pause()})}
+function switchFeedFilter(type,el){feedMode=type;document.querySelectorAll('.top-tabs span').forEach(x=>x.classList.remove('active'));el.classList.add('active');loadPosts()}
+function openUpload(){if(!userProfile)return showAuth();$('upload-modal').classList.add('open')}
+function closeModal(id){$(id)?.classList.remove('open')}
+function closeUpload(){closeModal('upload-modal');$('media-input').value='';$('file-chosen-text').textContent='Выбрать видео';$('btn-publish').disabled=true}
+$('media-input').accept='video/mp4,video/webm,video/quicktime,video/*';$('media-input').multiple=false;
+$('media-input').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('video/')){alert('Можно загрузить только видео.');e.target.value='';return}const duration=await new Promise((resolve,reject)=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{URL.revokeObjectURL(v.src);resolve(v.duration)};v.onerror=()=>reject(Error('Не удалось прочитать видео'));v.src=URL.createObjectURL(f)}).catch(err=>{alert(err.message);return 0});if(duration<2||duration>30){alert('Длительность видео должна быть от 2 до 30 секунд.');e.target.value='';return}$('file-chosen-text').textContent=f.name+' · '+duration.toFixed(1)+' сек.';$('btn-publish').disabled=false});
+async function publishPost(){const f=$('media-input').files[0];if(!f)return;const b=$('btn-publish');b.disabled=true;b.textContent='Загрузка…';try{const uploaded=await cloudUpload(f,'video');if(uploaded.duration<2||uploaded.duration>30)throw Error('Видео должно длиться от 2 до 30 секунд.');await api('/posts',{method:'POST',body:JSON.stringify({videoUrl:uploaded.secure_url,publicId:uploaded.public_id,duration:uploaded.duration,caption:$('in-caption').value.trim(),stunt:$('chk-stunt').checked,ai:$('chk-ai').checked,sensitive:$('chk-sensitive').checked})});$('in-caption').value='';$('chk-stunt').checked=$('chk-ai').checked=$('chk-sensitive').checked=false;closeUpload();await loadPosts();switchTab('home')}catch(e){alert(e.message)}finally{b.textContent='Опубликовать';b.disabled=false}}
+function renderFeed(){const feed=$('feed'),empty=$('empty-state');feed.querySelectorAll('.slide').forEach(x=>x.remove());if(!posts.length){empty.style.display='flex';return}empty.style.display='none';posts.forEach(p=>{const slide=document.createElement('div');slide.className='slide';slide.innerHTML=`${p.sensitive?`<div class="sensitive-overlay"><div style="font-weight:700;font-size:16px">Чувствительный контент</div><div style="font-size:13px;color:#a1a1aa">Автор пометил эту публикацию как нежелательную для просмотра</div><button class="sensitive-btn" onclick="this.parentElement.remove()">Посмотреть видео</button></div>`:''}<video src="${esc(p.videoUrl)}" loop playsinline preload="metadata"></video><div class="right-actions"><div class="author-avatar-wrap" onclick="openAuthorProfile(${p.authorId})">${p.avatarUrl?`<img src="${esc(p.avatarUrl)}" class="author-avatar">`:`<div class="author-avatar">${esc(p.username[0].toUpperCase())}</div>`}<div class="follow-badge">+</div></div><div class="action-item ${p.liked?'liked':''}" data-action="like" data-post-id="${p.id}" onclick="toggleLike(${p.id})"><div class="action-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="${p.liked?'#00a8ff':'#fff'}" stroke="${p.liked?'#00a8ff':'#fff'}" stroke-width="1.5"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div><span>${metric(p.likes)}</span></div><div class="action-item" onclick="openComments(${p.id})"><div class="action-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div><span>${metric(p.comments)}</span></div><div class="action-item" onclick="openShare(${p.id})"><div class="action-icon">↗</div><span>Поделиться</span></div></div><div class="bottom-info"><div class="author-row"><span class="author-name">${esc('@'+p.username)}</span><span class="views-pill">▶ ${metric(p.views)}</span></div><div class="post-caption">${esc(p.caption)}</div>${p.stunt?'<div class="warning-tag">⚠ Трюки выполнены профессионалами — не повторять</div>':''}${p.ai?'<div class="warning-tag">✦ Сгенерировано ИИ</div>':''}</div>`;const v=slide.querySelector('video');v.addEventListener('click',()=>v.paused?v.play():v.pause());feed.appendChild(slide)});setupVideoObserver()}
+let videoObserver=null;function setupVideoObserver(){const feed=$('feed');if(videoObserver)videoObserver.disconnect();const slides=[...feed.querySelectorAll('.slide')];videoObserver=new IntersectionObserver(entries=>entries.forEach(e=>{const v=e.target.querySelector('video');if(e.isIntersecting){v.play().catch(()=>{})}else v.pause()}),{root:feed,threshold:.65});slides.forEach(s=>videoObserver.observe(s))}
+async function toggleLike(id){try{const d=await api(`/posts/${id}/like`,{method:'POST'});const p=posts.find(x=>x.id===id);if(p){p.liked=d.liked;p.likes=d.likes}renderFeed()}catch(e){alert(e.message)}}
+async function openComments(id){activeCommentPostId=id;try{const d=await api(`/posts/${id}/comments`);renderComments(d.comments);$('comments-modal').classList.add('open')}catch(e){alert(e.message)}}
+function renderComments(items){$('comments-title').textContent=`${items.length} комментариев`;$('comments-list').innerHTML=items.map(c=>`<div class="comment-item">${c.avatarUrl?`<img class="comment-avatar" src="${esc(c.avatarUrl)}">`:`<div class="comment-avatar">${esc(c.username[0].toUpperCase())}</div>`}<div><div class="comment-user">@${esc(c.username)}</div><div class="comment-text">${esc(c.text)}</div><div class="comment-meta">${new Date(c.createdAt).toLocaleString()}</div></div></div>`).join('')||'<div style="color:#999;text-align:center;padding:30px 10px">Комментариев пока нет</div>'}
+async function submitComment(){const input=$('new-comment-input'),text=input.value.trim();if(!text||!activeCommentPostId)return;try{await api(`/posts/${activeCommentPostId}/comments`,{method:'POST',body:JSON.stringify({text})});input.value='';await openComments(activeCommentPostId);await loadPosts()}catch(e){alert(e.message)}}
+function openShare(id){activeSharePostId=id;$('share-modal').classList.add('open')}
+function copyShareLink(){const u=location.origin+location.pathname+'#post-'+activeSharePostId;navigator.clipboard?.writeText(u);alert('Ссылка скопирована');closeModal('share-modal')}
+function shareExternal(kind){const u=location.origin+location.pathname+'#post-'+activeSharePostId;const t=encodeURIComponent('Посмотри публикацию в BeatSnap: '+u);const urls={whatsapp:'https://wa.me/?text='+t,sms:'sms:?body='+t,facebook:'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)};window.open(urls[kind],'_blank')}
+function downloadCurrentMedia(){const p=posts.find(x=>x.id===activeSharePostId);if(!p)return;const a=document.createElement('a');a.href=p.videoUrl;a.download='BeatSnap_'+p.id+'.mp4';a.target='_blank';a.click();closeModal('share-modal')}
+function repostCurrent(){alert('Репост скоро появится');closeModal('share-modal')}function showPostDetails(){const p=posts.find(x=>x.id===activeSharePostId);if(p)alert(`Автор: @${p.username}\nПросмотры: ${p.views}\nЛайки: ${p.likes}\nКомментарии: ${p.comments}`)}function reportPost(){alert('Жалоба отправлена');closeModal('share-modal')}function markNotInterested(){closeModal('share-modal')}
+async function openSearch(){if(!userProfile)return showAuth();$('search-overlay').classList.add('open');$('search-input').focus();runSearch()}
+function closeSearch(){$('search-overlay').classList.remove('open')}
+let searchTimer;async function runSearch(){clearTimeout(searchTimer);const q=$('search-input').value.trim();searchTimer=setTimeout(async()=>{if(!q){$('search-results').innerHTML='';return}try{const d=await api('/search?q='+encodeURIComponent(q));searchResults=d.posts||[];$('search-results').innerHTML=searchResults.map(p=>`<div onclick="openSearchPost(${p.id})" style="display:flex;gap:10px;background:#18181b;padding:9px;border-radius:10px;align-items:center"><video src="${esc(p.videoUrl)}" muted style="width:65px;height:85px;object-fit:cover;border-radius:7px"></video><div><b>@${esc(p.username)}</b><div style="font-size:12px;color:#bbb">${esc(p.caption)}</div></div></div>`).join('')||'<div style="color:#999;text-align:center;padding:20px">Ничего не найдено</div>'}catch(e){$('search-results').textContent=e.message}},220)}
+function openSearchPost(id){closeSearch();const found=searchResults.find(p=>p.id===id);if(found&&!posts.some(p=>p.id===id)){posts=[found,...posts];renderFeed()}switchTab('home');const i=posts.findIndex(p=>p.id===id);if(i>=0)$('feed').children[i+1]?.scrollIntoView()}
+function openAuthorProfile(userId){const own=posts.filter(p=>p.authorId===userId);const p=own[0];if(!p)return;const av=p.avatarUrl?`<img class="author-profile-avatar" src="${esc(p.avatarUrl)}">`:`<div class="author-profile-avatar" style="display:flex;align-items:center;justify-content:center">${esc(p.username[0].toUpperCase())}</div>`;$('author-profile-content').innerHTML=`<div class="author-profile-top"><button onclick="closeAuthorProfile()">‹</button></div><div class="author-profile-main"><div class="author-profile-identity"><div><div class="author-profile-name">@${esc(p.username)}</div><div class="author-profile-handle">BeatSnap</div></div>${av}</div><div class="author-stats"><div><strong>${own.length}</strong><span>Публикации</span></div></div><div class="author-buttons"><button class="author-follow" onclick="toggleFollow(${userId},this)">Подписаться</button></div></div><div class="author-grid">${own.map(x=>`<div class="grid-thumb" onclick="closeAuthorProfile();openSearchPost(${x.id})"><video src="${esc(x.videoUrl)}" muted></video></div>`).join('')}</div>`;$('author-profile-screen').classList.add('open')}
+async function toggleFollow(id,btn){try{const d=await api('/users/'+id+'/follow',{method:'POST'});btn.textContent=d.following?'Вы подписаны':'Подписаться'}catch(e){alert(e.message)}}
+function closeAuthorProfile(){$('author-profile-screen').classList.remove('open')}
+function renderProfile(){const c=$('profile-container');if(!userProfile){c.innerHTML='';return}const mine=posts.filter(p=>p.authorId===userProfile.id);c.innerHTML=`<div class="profile-header">${userProfile.avatarUrl?`<img src="${esc(userProfile.avatarUrl)}" class="profile-pic">`:`<div class="profile-pic">${esc(userProfile.username[0].toUpperCase())}</div>`}<div style="font-weight:700;font-size:16px">@${esc(userProfile.username)}</div><div class="profile-counts"><div><b>${mine.length}</b><div style="font-size:11px;color:#888">Публикации</div></div><div><b>${mine.reduce((a,p)=>a+p.likes,0)}</b><div style="font-size:11px;color:#888">Лайки</div></div></div><button class="secondary-btn" style="padding:6px 14px;font-size:12px" onclick="logoutProfile()">Выйти из аккаунта</button></div><div class="grid-3">${mine.map(p=>`<div class="grid-thumb" onclick="openSearchPost(${p.id})"><video src="${esc(p.videoUrl)}" muted></video><div class="thumb-views">▶ ${metric(p.views)}</div></div>`).join('')}</div>`}
+function escapeHtml(s){return esc(s)}
+function openPostFromProfile(id){openSearchPost(id)}
+function setProfileTab(){}
+function changeAvatar(){}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  // BeatSnap P2P messenger. Only the Входящие screen is modified.
+  const BS_PEER_PREFIX = 'beatsnap-p2p-v1-';
+  const BS_ID_KEY = 'beatsnap_p2p_id_v1';
+  const BS_CONTACTS_KEY = 'beatsnap_p2p_contacts_v1';
+  const BS_MESSAGES_KEY = 'beatsnap_p2p_messages_v1';
+  let bsPeer = null;
+  let bsCurrentContact = null;
+  let bsConnections = {};
+  let bsEphemeralFiles = {};
+  let bsPeerReady = false;
+  let bsSettingsOpen = false;
+  let bsContacts = JSON.parse(localStorage.getItem(BS_CONTACTS_KEY) || '[]');
+  let bsMessages = JSON.parse(localStorage.getItem(BS_MESSAGES_KEY) || '{}');
+
+  function bsSaveContacts(){ localStorage.setItem(BS_CONTACTS_KEY, JSON.stringify(bsContacts)); }
+  function bsSaveMessages(){
+    const clean = {};
+    Object.keys(bsMessages).forEach(k => clean[k] = (bsMessages[k] || []).filter(m => m.kind === 'text').slice(-500));
+    localStorage.setItem(BS_MESSAGES_KEY, JSON.stringify(clean));
+  }
+  function bsMyCode(){ return localStorage.getItem(BS_ID_KEY) || ''; }
+  function bsFullId(code){ return BS_PEER_PREFIX + code; }
+  function bsCodeFromPeerId(id){ return String(id || '').startsWith(BS_PEER_PREFIX) ? String(id).slice(BS_PEER_PREFIX.length) : ''; }
+  function bsStatus(t, bad=false){ const e=document.getElementById('bs-inbox-status'); if(e){e.textContent=t;e.style.color=bad?'#ff7373':'#a1a1aa';} }
+  function bsEscape(v){ const d=document.createElement('div'); d.textContent=String(v??''); return d.innerHTML; }
+  function bsName(c){ return c.name || ('Пользователь '+c.code); }
+
+  function bsInitPeer(){
+    if (!window.Peer) { bsStatus('Не удалось загрузить PeerJS. Проверьте подключение к интернету.', true); return; }
+    const saved=bsMyCode();
+    if(saved){ bsCreatePeer(saved, false); }
+    else { bsStatus('Создайте свой BeatSnap ID в настройках.'); bsRenderContacts(); }
+  }
+  function bsCreatePeer(code, retry){
+    if(bsPeer){ try{bsPeer.destroy();}catch(e){} }
+    bsPeerReady=false;
+    bsPeer=new Peer(bsFullId(code));
+    bsPeer.on('open', id=>{
+      bsPeerReady=true; localStorage.setItem(BS_ID_KEY,code);
+      bsStatus('Ваш BeatSnap ID: '+code+' · онлайн');
+      if(bsSettingsOpen) bsShowSettings(); else bsRenderContacts();
+    });
+    bsPeer.on('connection', conn=>bsAttachConnection(conn));
+    bsPeer.on('error', err=>{
+      if(err.type==='unavailable-id' && retry){
+        try{bsPeer.destroy();}catch(e){}
+        const next=String(Math.floor(100000+Math.random()*900000));
+        bsStatus('ID занят, рулетка выбирает другой…');
+        bsCreatePeer(next,true);
+      } else if(err.type==='unavailable-id'){
+        bsStatus('Этот ID уже занят. Откройте настройки и прокрутите рулетку.',true);
+      } else if(err.type==='peer-unavailable'){
+        bsStatus('Пользователь не найден или сейчас не в сети.',true);
+      } else {
+        bsStatus('Ошибка соединения: '+(err.type||'сеть')+'. Проверьте интернет.',true);
+      }
+    });
+    bsPeer.on('disconnected',()=>{ bsPeerReady=false; bsStatus('Связь с сигнальным сервером потеряна. Переподключение…',true); try{bsPeer.reconnect();}catch(e){} });
+  }
+  function bsAttachConnection(conn){
+    const code=bsCodeFromPeerId(conn.peer);
+    if(!/^\d{6}$/.test(code)) return;
+    bsConnections[code]=conn;
+    conn.on('open',()=>{
+      bsAddContact(code);
+      bsStatus('Соединение установлено с '+code);
+      if(bsCurrentContact===code) bsRenderChat(); else bsRenderContacts();
+    });
+    conn.on('data',data=>bsReceive(code,data));
+    conn.on('close',()=>{ if(bsConnections[code]===conn) delete bsConnections[code]; if(bsCurrentContact===code) bsRenderChat(); });
+    conn.on('error',()=>bsStatus('Ошибка P2P-соединения с '+code,true));
+  }
+  function bsAddContact(code){
+    if(!bsContacts.some(c=>c.code===code)){ bsContacts.unshift({code,name:'Пользователь '+code,added:Date.now()}); bsSaveContacts(); }
+  }
+  function bsConnect(code){
+    code=String(code||'').replace(/\D/g,'');
+    if(!/^\d{6}$/.test(code)){alert('Введите ровно 6 цифр.');return;}
+    if(code===bsMyCode()){alert('Это ваш собственный ID.');return;}
+    if(!bsPeerReady){alert('Сначала создайте свой ID в настройках и дождитесь подключения.');return;}
+    if(bsConnections[code] && bsConnections[code].open){ bsCurrentContact=code; bsRenderChat(); return; }
+    bsStatus('Подключаемся к '+code+'…');
+    const conn=bsPeer.connect(bsFullId(code),{reliable:true,serialization:'json'});
+    bsAttachConnection(conn);
+    bsCurrentContact=code;
+    setTimeout(()=>{if(!conn.open)bsStatus('Не удалось подключиться. Проверьте ID и доступность друга.',true);},12000);
+  }
+  function bsReceive(code,data){
+    if(!data || typeof data!=='object') return;
+    if(data.type==='text' && typeof data.text==='string'){
+      (bsMessages[code] ||= []).push({kind:'text',from:'them',text:data.text,time:Date.now()});
+      bsMessages[code]=bsMessages[code].slice(-500); bsSaveMessages();
+    } else if(data.type==='file' && typeof data.data==='string'){
+      const id='f'+Date.now()+Math.random().toString(16).slice(2);
+      bsEphemeralFiles[id]={name:data.name||'Файл',mime:data.mime||'application/octet-stream',data:data.data};
+      (bsMessages[code] ||= []).push({kind:'file',from:'them',fileId:id,name:data.name||'Файл',mime:data.mime||'',time:Date.now()});
+    }
+    if(bsCurrentContact===code) bsRenderChat(); else bsRenderContacts();
+  }
+  function bsSendText(){
+    const input=document.getElementById('bs-chat-text'); if(!input)return;
+    const text=input.value.trim(); if(!text)return;
+    const conn=bsConnections[bsCurrentContact];
+    if(!conn||!conn.open){bsStatus('Нет активного соединения с пользователем.',true);return;}
+    conn.send({type:'text',text});
+    (bsMessages[bsCurrentContact] ||= []).push({kind:'text',from:'me',text,time:Date.now()});
+    bsMessages[bsCurrentContact]=bsMessages[bsCurrentContact].slice(-500); bsSaveMessages();
+    input.value=''; bsRenderChat();
+  }
+  function bsSendFiles(input){
+    const files=Array.from(input.files||[]); const conn=bsConnections[bsCurrentContact];
+    if(!conn||!conn.open){alert('Сначала подключитесь к другу.');input.value='';return;}
+    files.forEach(file=>{
+      if(file.size>12*1024*1024){alert(file.name+': файл больше 12 МБ. Отправка пропущена.');return;}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const data=String(reader.result||'');
+        try{
+          conn.send({type:'file',name:file.name,mime:file.type||'application/octet-stream',data});
+          const id='f'+Date.now()+Math.random().toString(16).slice(2);
+          bsEphemeralFiles[id]={name:file.name,mime:file.type,data};
+          (bsMessages[bsCurrentContact] ||= []).push({kind:'file',from:'me',fileId:id,name:file.name,mime:file.type,time:Date.now()});
+          bsRenderChat();
+        }catch(e){alert('Не удалось отправить файл. Попробуйте файл поменьше.');}
+      };
+      reader.readAsDataURL(file);
+    });
+    input.value='';
+  }
+  function bsDownloadFile(id){
+    const f=bsEphemeralFiles[id]; if(!f)return;
+    const a=document.createElement('a');a.href=f.data;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  }
+  function bsShowAdd(){
+    bsSettingsOpen=false;
+    const v=document.getElementById('bs-inbox-view'); if(!v)return;
+    v.innerHTML=`<div style="background:#18181b;border-radius:14px;padding:16px;color:#fff;">
+      <div style="font-weight:700;margin-bottom:12px;">Добавить пользователя</div>
+      <input id="bs-add-code" inputmode="numeric" maxlength="6" placeholder="6-значный BeatSnap ID" style="width:100%;box-sizing:border-box;background:#292d35;color:#fff;border:1px solid #444;border-radius:10px;padding:13px;font-size:16px;letter-spacing:3px;">
+      <button onclick="bsConnect(document.getElementById('bs-add-code').value)" style="width:100%;margin-top:10px;border:0;border-radius:10px;padding:12px;background:#087dff;color:#fff;font-weight:700;">Подключиться</button>
+      <button onclick="bsRenderContacts()" style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;background:#30343c;color:#fff;">Назад</button>
+      <div style="font-size:12px;color:#a1a1aa;margin-top:10px;">Друг должен открыть BeatSnap и быть подключён к интернету.</div>
+    </div>`;
+  }
+  function bsShowSettings(){
+    bsSettingsOpen=true;
+    const v=document.getElementById('bs-inbox-view'); if(!v)return;
+    const code=bsMyCode();
+    v.innerHTML=`<div style="background:#18181b;border-radius:14px;padding:16px;color:#fff;">
+      <div style="font-weight:700;font-size:16px;margin-bottom:12px;">Настройки мессенджера</div>
+      <div style="font-size:12px;color:#a1a1aa;">Ваш BeatSnap ID</div>
+      <div style="font-size:26px;font-weight:800;letter-spacing:4px;color:#39a7ff;margin:6px 0 14px;">${code||'Не создан'}</div>
+      <button onclick="bsSpinId()" style="width:100%;border:0;border-radius:10px;padding:13px;background:#087dff;color:#fff;font-weight:700;">Крутить рулетку</button>
+      <button onclick="bsCopyMyId()" ${code?'':'disabled'} style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;background:#30343c;color:#fff;">Скопировать мой ID</button>
+      <button onclick="bsRenderContacts()" style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;background:#30343c;color:#fff;">Назад</button>
+      <div style="font-size:11px;color:#999;margin-top:12px;line-height:1.5;">ID хранится на этом устройстве. Если создать новый ID, старый станет недоступен. Не очищайте данные сайта, если хотите сохранить контакты и историю.</div>
+    </div>`;
+  }
+  function bsSpinId(){
+    if(bsPeer){try{bsPeer.destroy();}catch(e){}bsPeer=null;}
+    bsPeerReady=false; localStorage.removeItem(BS_ID_KEY);
+    const code=String(Math.floor(100000+Math.random()*900000));
+    bsStatus('Рулетка выбирает свободный ID…'); bsCreatePeer(code,true);
+    bsShowSettings();
+  }
+  function bsCopyMyId(){const c=bsMyCode();if(c&&navigator.clipboard)navigator.clipboard.writeText(c).then(()=>bsStatus('ID скопирован: '+c)).catch(()=>alert(c));else if(c)alert(c);}
+  function bsRenderContacts(){
+    bsSettingsOpen=false;
+    const v=document.getElementById('bs-inbox-view');if(!v)return;
+    if(!bsContacts.length){v.innerHTML='<div style="text-align:center;color:#a1a1aa;padding:34px 12px;background:#18181b;border-radius:14px;">Пока нет чатов.<br><span style="font-size:12px;">Нажмите «+ Добавить», чтобы ввести ID друга.</span></div>';return;}
+    v.innerHTML=bsContacts.map(c=>{
+      const msgs=bsMessages[c.code]||[];const last=msgs[msgs.length-1];
+      return `<button onclick="bsOpenChat('${c.code}')" style="width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#18181b;border:0;border-radius:12px;padding:13px;margin-bottom:8px;color:#fff;">
+        <div style="width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#087dff;display:flex;align-items:center;justify-content:center;font-weight:800;">${c.code.slice(-1)}</div>
+        <div style="min-width:0;flex:1;"><div style="font-weight:700;font-size:14px;">${bsEscape(bsName(c))}</div><div style="font-size:12px;color:#a1a1aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${last?bsEscape(last.kind==='text'?last.text:'Файл'):c.code}</div></div>
+        <div style="font-size:10px;color:#999;">${bsConnections[c.code]?.open?'онлайн':'чат'}</div></button>`;
+    }).join('');
+  }
+  function bsOpenChat(code){bsCurrentContact=code;if(!bsConnections[code]?.open && bsPeerReady){const conn=bsPeer.connect(bsFullId(code),{reliable:true,serialization:'json'});bsAttachConnection(conn);}bsRenderChat();}
+  function bsRenderChat(){
+    bsSettingsOpen=false;
+    const v=document.getElementById('bs-inbox-view');if(!v||!bsCurrentContact)return;
+    const code=bsCurrentContact, msgs=bsMessages[code]||[];
+    const bubbles=msgs.map(m=>{
+      const mine=m.from==='me';
+      if(m.kind==='file'){
+        const f=bsEphemeralFiles[m.fileId];
+        const preview=f&&String(m.mime||'').startsWith('image/')?`<img src="${f.data}" style="max-width:180px;max-height:180px;border-radius:8px;display:block;margin-bottom:6px;">`:'';
+        return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:7px 0;"><div style="max-width:80%;background:${mine?'#075fbd':'#292d35'};padding:9px 11px;border-radius:12px;color:#fff;font-size:13px;">${preview}<div>${bsEscape(m.name)}</div>${f?`<button onclick="bsDownloadFile('${m.fileId}')" style="margin-top:6px;border:0;border-radius:7px;padding:6px 9px;background:#fff;color:#111;">Скачать файл</button>`:'<small style="color:#ddd">Файл доступен только до обновления страницы</small>'}</div></div>`;
+      }
+      return `<div style="display:flex;justify-content:${mine?'flex-end':'flex-start'};margin:7px 0;"><div style="max-width:82%;background:${mine?'#075fbd':'#292d35'};padding:9px 11px;border-radius:12px;color:#fff;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;">${bsEscape(m.text)}<div style="font-size:9px;color:#d0d0d0;text-align:right;margin-top:4px;">${new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div></div></div>`;
+    }).join('');
+    v.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;"><button onclick="bsCurrentContact=null;bsRenderContacts()" style="border:0;border-radius:9px;background:#292d35;color:#fff;padding:9px 12px;">‹</button><div style="font-weight:700;color:#fff;">${bsEscape(bsName(bsContacts.find(c=>c.code===code)||{code}))}</div><div style="margin-left:auto;font-size:10px;color:${bsConnections[code]?.open?'#4cdb8a':'#aaa'};">${bsConnections[code]?.open?'подключён':'не подключён'}</div></div>
+      <div id="bs-chat-messages" style="height:calc(100vh - 270px);min-height:180px;overflow-y:auto;background:#111318;border-radius:12px;padding:10px;box-sizing:border-box;">${bubbles||'<div style="text-align:center;color:#888;padding:28px 8px;font-size:12px;">Напишите первое сообщение</div>'}</div>
+      <div style="display:flex;gap:6px;margin-top:9px;align-items:center;"><label style="background:#292d35;color:#fff;border-radius:10px;padding:11px;cursor:pointer;">＋<input type="file" multiple style="display:none" onchange="bsSendFiles(this)"></label><input id="bs-chat-text" placeholder="Сообщение…" onkeydown="if(event.key==='Enter')bsSendText()" style="min-width:0;flex:1;background:#292d35;color:#fff;border:0;border-radius:10px;padding:12px;"><button onclick="bsSendText()" style="border:0;border-radius:10px;padding:0 15px;background:#087dff;color:#fff;font-weight:700;">➤</button></div>`;
+    const box=document.getElementById('bs-chat-messages');if(box)box.scrollTop=box.scrollHeight;
+  }
+  document.addEventListener('DOMContentLoaded',bsInitPeer);
+
+
+</script>
+</body>
+</html>
