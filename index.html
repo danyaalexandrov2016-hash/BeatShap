@@ -1406,6 +1406,126 @@ document.addEventListener('DOMContentLoaded',init);
     };
   })();
 </script>
+<script>
+  (function enablePhotosAnd60SecVideo() {
+    const oldInput = document.getElementById('media-input');
+    const pubBtn = document.getElementById('btn-publish');
+    const chosenText = document.getElementById('file-chosen-text');
+    if (!oldInput || !pubBtn) return;
+
+    if (chosenText) {
+      chosenText.textContent = 'Выбрать видео или фото';
+      if (chosenText.nextElementSibling) {
+        chosenText.nextElementSibling.textContent = 'Видео от 2 до 60 секунд или любое фото';
+      }
+    }
+
+    // Заменяем input, чтобы отключить старый запрет на фото и >30 сек
+    const input = oldInput.cloneNode(true);
+    input.accept = 'video/*,image/*';
+    oldInput.parentNode.replaceChild(input, oldInput);
+
+    let selectedFile = null;
+    let selectedType = 'video';
+    let selectedDuration = 0;
+
+    input.addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0];
+      selectedFile = null;
+      pubBtn.disabled = true;
+      if (!f) return;
+
+      if (f.type.startsWith('image/')) {
+        selectedFile = f;
+        selectedType = 'image';
+        selectedDuration = 0;
+        if (chosenText) chosenText.textContent = f.name + ' · Фото';
+        pubBtn.disabled = false;
+        return;
+      }
+
+      if (f.type.startsWith('video/')) {
+        const dur = await new Promise(resolve => {
+          const v = document.createElement('video');
+          v.preload = 'metadata';
+          v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration); };
+          v.onerror = () => resolve(0);
+          v.src = URL.createObjectURL(f);
+        });
+        if (dur < 2 || dur > 60) {
+          alert('Длительность видео должна быть от 2 до 60 секунд.');
+          input.value = '';
+          return;
+        }
+        selectedFile = f;
+        selectedType = 'video';
+        selectedDuration = dur;
+        if (chosenText) chosenText.textContent = f.name + ' · ' + dur.toFixed(1) + ' сек.';
+        pubBtn.disabled = false;
+        return;
+      }
+
+      alert('Можно выбрать только видео или фото.');
+      input.value = '';
+    });
+
+    // Переопределяем кнопку публикации для фото и 60-сек видео
+    window.publishPost = async function() {
+      if (!selectedFile) return;
+      pubBtn.disabled = true;
+      pubBtn.textContent = 'Загрузка…';
+      try {
+        const uploaded = await cloudUpload(selectedFile, selectedType);
+        const dur = selectedType === 'image' ? 0 : (uploaded.duration || selectedDuration);
+        await api('/posts', {
+          method: 'POST',
+          body: JSON.stringify({
+            videoUrl: uploaded.secure_url,
+            publicId: uploaded.public_id,
+            duration: dur,
+            caption: document.getElementById('in-caption').value.trim(),
+            stunt: document.getElementById('chk-stunt').checked,
+            ai: document.getElementById('chk-ai').checked,
+            sensitive: document.getElementById('chk-sensitive').checked
+          })
+        });
+        document.getElementById('in-caption').value = '';
+        document.getElementById('chk-stunt').checked = false;
+        document.getElementById('chk-ai').checked = false;
+        document.getElementById('chk-sensitive').checked = false;
+        selectedFile = null;
+        input.value = '';
+        if (chosenText) chosenText.textContent = 'Выбрать видео или фото';
+        closeModal('upload-modal');
+        await loadPosts();
+        switchTab('home');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        pubBtn.textContent = 'Опубликовать';
+        pubBtn.disabled = false;
+      }
+    };
+
+    // Превращаем фото-посты в ленте из <video> в <img>
+    function renderImagePosts() {
+      document.querySelectorAll('.slide video').forEach(v => {
+        const src = v.getAttribute('src') || '';
+        if (src.includes('/image/upload/')) {
+          const slide = v.closest('.slide');
+          const img = document.createElement('img');
+          img.src = src;
+          img.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block;';
+          v.replaceWith(img);
+          slide?.querySelector('.video-loader')?.classList.add('hidden');
+        }
+      });
+    }
+
+    new MutationObserver(renderImagePosts).observe(document.body, { childList: true, subtree: true });
+    renderImagePosts();
+  })();
+</script>
 
 </body>
 </html>
