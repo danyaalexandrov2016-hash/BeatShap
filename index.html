@@ -1526,6 +1526,35 @@ document.addEventListener('DOMContentLoaded',init);
     renderImagePosts();
   })();
 </script>
+<script>
+  (function resetVideoOnSwipe() {
+    const feed = document.getElementById('feed');
+    if (!feed) return;
+
+    const resetObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const v = entry.target.querySelector('video');
+        if (!v) return;
+        if (!entry.isIntersecting) {
+          v.pause();
+          v.currentTime = 0;
+        }
+      });
+    }, { root: feed, threshold: 0.2 });
+
+    function watchSlides() {
+      feed.querySelectorAll('.slide').forEach(slide => {
+        if (!slide.dataset.bsResetBound) {
+          slide.dataset.bsResetBound = '1';
+          resetObserver.observe(slide);
+        }
+      });
+    }
+
+    new MutationObserver(watchSlides).observe(feed, { childList: true });
+    watchSlides();
+  })();
+</script>
 
 </body>
 </html>
