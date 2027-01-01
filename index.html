@@ -1295,6 +1295,22 @@ document.addEventListener('DOMContentLoaded',init);
     };
   })();
 </script>
+<script>
+  (function startAtBottomVideo() {
+    const feed = document.getElementById('feed');
+    if (!feed) return;
+    let scrolledOnce = false;
+    new MutationObserver(() => {
+      const slides = feed.querySelectorAll('.slide');
+      if (slides.length && !scrolledOnce) {
+        scrolledOnce = true;
+        setTimeout(() => {
+          slides[slides.length - 1].scrollIntoView({ behavior: 'instant' });
+        }, 60);
+      }
+    }).observe(feed, { childList: true });
+  })();
+</script>
 
 </body>
 </html>
