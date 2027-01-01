@@ -1311,6 +1311,101 @@ document.addEventListener('DOMContentLoaded',init);
     }).observe(feed, { childList: true });
   })();
 </script>
+<style>
+  .bs-err-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 10, 0.92);
+    backdrop-filter: blur(10px);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .bs-err-overlay.show {
+    display: flex;
+  }
+  .bs-err-card {
+    background: #18181b;
+    border: 1px solid rgba(0, 168, 255, 0.35);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    border-radius: 20px;
+    max-width: 340px;
+    width: 100%;
+    padding: 24px 20px;
+    text-align: center;
+    color: #fff;
+  }
+  .bs-err-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #fff, #00d2ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .bs-err-text {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #d4d4d8;
+    margin-bottom: 18px;
+  }
+  .bs-err-btn {
+    width: 100%;
+    background: linear-gradient(90deg, #007bff, #00a8ff);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+
+<div class="bs-err-overlay" id="bs-server-err">
+  <div class="bs-err-card">
+    <div class="bs-err-title">Нет соединения</div>
+    <div class="bs-err-text">Не удалось связаться с сервером BeatSnap. Свяжитесь с создателем.</div>
+    <button class="bs-err-btn" onclick="location.reload()">Повторить</button>
+  </div>
+</div>
+
+<script>
+  (function prettyServerErrors() {
+    function showNetError() {
+      const box = document.getElementById('bs-server-err');
+      if (box) box.classList.add('show');
+    }
+
+    const origAlert = window.alert;
+    window.alert = function(msg) {
+      const text = String(msg || '');
+      if (/ошибка сервера|failed to fetch|networkerror|load failed/i.test(text)) {
+        showNetError();
+        return;
+      }
+      return origAlert.apply(this, arguments);
+    };
+
+    const origFetch = window.fetch;
+    window.fetch = async function(url) {
+      try {
+        const res = await origFetch.apply(this, arguments);
+        if (typeof url === 'string' && url.includes('/api/') && res.status >= 500) {
+          showNetError();
+        }
+        return res;
+      } catch (err) {
+        if (typeof url === 'string' && url.includes('/api/')) {
+          showNetError();
+        }
+        throw err;
+      }
+    };
+  })();
+</script>
 
 </body>
 </html>
