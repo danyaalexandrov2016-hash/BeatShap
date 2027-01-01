@@ -1129,5 +1129,62 @@ document.addEventListener('DOMContentLoaded',init);
 
 
 </script>
+ <style>
+  video::-webkit-media-controls,
+  video::-webkit-media-controls-start-playback-button,
+  video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none !important;
+    opacity: 0 !important;
+  }
+  .grid-thumb, .author-grid > div, .slide { background: #000 !important; }
+  .author-profile-avatar { flex-shrink: 0 !important; }
+</style>
+<script>
+  (function fixVideoLoadingUI() {
+    function toPoster(url) {
+      return String(url || '').replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.jpg');
+    }
+
+    function patchVideos() {
+      document.querySelectorAll('video').forEach(v => {
+        const src = v.getAttribute('src') || '';
+        if (!src) return;
+        const poster = toPoster(src);
+
+        // В профиле и поиске заменяем <video muted> на быструю картинку-обложку
+        if (v.hasAttribute('muted') && !v.closest('.slide')) {
+          const img = document.createElement('img');
+          img.src = poster;
+          img.style.cssText = v.style.cssText || 'width:100%;height:100%;object-fit:cover;background:#000;display:block;';
+          img.onerror = () => { img.style.background = '#000'; img.removeAttribute('src'); };
+          v.replaceWith(img);
+          return;
+        }
+
+        // В ленте ставим чёрный фон, обложку и спиннер загрузки
+        if (!v.dataset.bsPatched) {
+          v.dataset.bsPatched = '1';
+          v.setAttribute('poster', poster);
+          const slide = v.closest('.slide');
+          if (slide && !slide.querySelector('.video-loader')) {
+            const loader = document.createElement('div');
+            loader.className = 'video-loader';
+            loader.innerHTML = '<div class="spinner"></div>';
+            slide.appendChild(loader);
+            const hide = () => loader.classList.add('hidden');
+            v.addEventListener('loadeddata', hide);
+            v.addEventListener('playing', hide);
+            v.addEventListener('canplay', hide);
+          }
+        }
+      });
+    }
+
+    const obs = new MutationObserver(patchVideos);
+    obs.observe(document.body, { childList: true, subtree: true });
+    patchVideos();
+  })();
+</script>
 </body>
 </html>
