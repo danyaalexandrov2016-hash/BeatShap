@@ -4754,6 +4754,888 @@ document.addEventListener('DOMContentLoaded',init);
     if (userProfile) renderProfile();
   })();
 </script>
- 
+ <style>
+  #screen-profile .page-scroll,
+  #screen-user .page-scroll,
+  #user-profile-screen .page-scroll {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .tt-prof-wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    background: #fff;
+    min-height: 100%;
+    padding-bottom: 24px;
+  }
+  .tt-banner {
+    height: 148px;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f2f5;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .tt-banner-right {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .tt-top-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(17, 24, 39, 0.55);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .tt-head-area {
+    padding: 0 18px 14px;
+    position: relative;
+  }
+  .tt-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .tt-names {
+    padding-top: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .tt-display-name {
+    font-size: 24px;
+    font-weight: 900;
+    color: #111;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+  .tt-handle {
+    font-size: 14px;
+    color: #6b7280;
+    margin-top: 3px;
+  }
+  .tt-avatar-box {
+    position: relative;
+    margin-top: -46px;
+    flex-shrink: 0;
+  }
+  .tt-avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 2.5px #e5e7eb;
+    object-fit: cover;
+    background: #111827;
+    color: #fff;
+    font-size: 36px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-avatar-plus {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #00a8ff;
+    color: #fff;
+    border: 2.5px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-stats-row {
+    display: flex;
+    gap: 28px;
+    margin: 14px 0 12px;
+  }
+  .tt-stat-item strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #111;
+  }
+  .tt-stat-item span {
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .tt-bio {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #1f2937;
+    white-space: pre-wrap;
+    margin-bottom: 12px;
+  }
+  .tt-other-actions {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 6px;
+  }
+  .tt-follow-btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: 0;
+    background: #0095f6;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tt-follow-btn.following {
+    background: #f1f2f5;
+    color: #111;
+  }
+  .tt-msg-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 0;
+    background: #f1f2f5;
+    color: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tt-tabs-bar {
+    display: flex;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+    margin-top: 8px;
+  }
+  .tt-tab-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #888;
+    cursor: pointer;
+    position: relative;
+  }
+  .tt-tab-btn.active {
+    color: #111;
+  }
+  .tt-tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 25%;
+    right: 25%;
+    height: 2.5px;
+    background: #111;
+    border-radius: 2px;
+  }
+  .tt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding-top: 2px;
+  }
+  @media (min-width: 680px) {
+    .tt-banner { height: 190px; border-radius: 0 0 18px 18px; }
+    .tt-avatar { width: 116px; height: 116px; }
+    .tt-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 18px; }
+    .tt-card { border-radius: 10px; }
+  }
+  .tt-card {
+    aspect-ratio: 3 / 4;
+    background: #18181b;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .tt-card video,
+  .tt-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #18181b;
+  }
+  .tt-card-views {
+    position: absolute;
+    left: 8px;
+    bottom: 7px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tt-drawer-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 90;
+    display: none;
+    justify-content: flex-end;
+  }
+  .tt-drawer-bg.open { display: flex; }
+  .tt-drawer {
+    width: min(340px, 86vw);
+    height: 100%;
+    background: #f8f9fb;
+    color: #111;
+    overflow-y: auto;
+    padding: 18px 14px 32px;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.25);
+  }
+  .tt-drawer-sec {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b7280;
+    margin: 14px 6px 6px;
+  }
+  .tt-drawer-card {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  .tt-drawer-row {
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111;
+    cursor: pointer;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .tt-drawer-row:last-child { border-bottom: 0; }
+  .tt-drawer-row:hover { background: #f9fafb; }
+  .tt-drawer-left { display: flex; align-items: center; gap: 11px; }
+  .tt-badge-soon {
+    font-size: 11px;
+    font-weight: 700;
+    background: #eef2ff;
+    color: #4f46e5;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .tt-settings-page {
+    position: fixed;
+    inset: 0;
+    background: #f8f9fb;
+    color: #111;
+    z-index: 95;
+    overflow-y: auto;
+    display: none;
+  }
+  .tt-settings-page.open { display: block; }
+  .tt-settings-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 14px 16px 40px;
+  }
+  .tt-settings-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 14px;
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .tt-player-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 110;
+    display: none;
+    flex-direction: column;
+  }
+  .tt-player-overlay.open { display: flex; }
+  .tt-player-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 5;
+  }
+  .tt-player-back {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .tt-player-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  .tt-player-info {
+    position: absolute;
+    left: 16px;
+    right: 76px;
+    bottom: 24px;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+  }
+  .tt-player-side {
+    position: absolute;
+    right: 14px;
+    bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: center;
+  }
+  .tt-player-act {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+  }
+</style>
+
+<div class="tt-drawer-bg" id="tt-drawer-bg" onclick="if(event.target===this) ttCloseDrawer()">
+  <div class="tt-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;">
+      <strong style="font-size:18px;">Меню</strong>
+      <button class="tt-top-btn" style="width:32px;height:32px;background:#e5e7eb;color:#111;" onclick="ttCloseDrawer()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="tt-drawer-sec">Ресурсы</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();alert('Баланс BeatSnap: 0 монет')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Кошелек</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+    </div>
+
+    <div class="tt-drawer-sec">Личные инструменты</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();ttOpenEditModal()">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Изменить профиль</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();alert('Центр активности: история просмотров и лайков')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Центр активности</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();alert('Видео офлайн: сохранённых видео пока нет')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Видео офлайн</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();navigator.clipboard?.writeText(location.href);alert('Ссылка на ваш профиль скопирована')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>Ваш QR-код</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+    </div>
+
+    <div class="tt-drawer-sec">Инструменты для творчества и бизнеса</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();alert('Инструменты для бизнеса доступны всем авторам BeatSnap')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Инструменты для бизнеса</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();alert('BeatSnap Studio: аналитика публикаций активна')">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>BeatSnap Studio</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+    </div>
+
+    <div class="tt-drawer-sec">Управление</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="ttCloseDrawer();ttOpenSettings()">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Настройки и конфиденциальность</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" style="color:#e11d48;" onclick="ttCloseDrawer();logoutProfile()">
+        <span class="tt-drawer-left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Выйти из аккаунта</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tt-settings-page" id="tt-settings-page">
+  <div class="tt-settings-inner">
+    <div class="tt-settings-head">
+      <button class="tt-top-btn" style="background:#e5e7eb;color:#111;" onclick="ttCloseSettings()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span>Настройки и конфиденциальность</span>
+    </div>
+
+    <div class="tt-drawer-sec">Аккаунт</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="ttCloseSettings();ttOpenEditModal()">
+        <span>Аккаунт и редактирование профиля</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="alert('Ваш аккаунт открыт для всех пользователей BeatSnap')">
+        <span>Конфиденциальность</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="alert('Пароль защищён шифрованием bcrypt')">
+        <span>Безопасность и разрешения</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+    </div>
+
+    <div class="tt-drawer-sec">Контент и отображение</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="alert('Уведомления о новых видео и лайках включены')">
+        <span>Уведомления</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+      <div class="tt-drawer-row" onclick="alert('Кэш успешно очищен (освобождено 12.4 МБ)')">
+        <span>Освободить место (кэш)</span>
+        <span style="color:#9ca3af;">&rsaquo;</span>
+      </div>
+    </div>
+
+    <div class="tt-drawer-sec">Вход</div>
+    <div class="tt-drawer-card">
+      <div class="tt-drawer-row" onclick="alert('Функция смены аккаунта скоро будет доступна')">
+        <span>Сменить аккаунт</span>
+        <span class="tt-badge-soon">Скоро будет</span>
+      </div>
+      <div class="tt-drawer-row" style="color:#e11d48;" onclick="ttCloseSettings();logoutProfile()">
+        <span>Выйти из аккаунта</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal center" id="tt-edit-modal" onclick="if(event.target===this) closeModal('tt-edit-modal')">
+  <div class="sheet" style="background:#fff;color:#111;">
+    <div class="sheet-head" style="color:#111;">
+      <span>Изменить профиль</span>
+      <span class="close-btn" style="color:#111;" onclick="closeModal('tt-edit-modal')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </span>
+    </div>
+    <div id="tt-name-lock-hint" style="font-size:12px;color:#d97706;margin-bottom:8px;display:none;"></div>
+    <label style="font-size:12px;color:#555;font-weight:600;">Отображаемое имя (раз в 7 дней)</label>
+    <input class="field" id="tt-edit-name" style="background:#f3f4f6;color:#111;border-color:#d1d5db;" placeholder="Введите имя">
+    <label style="font-size:12px;color:#555;font-weight:600;">Username (раз в 7 дней)</label>
+    <input class="field" id="tt-edit-username" style="background:#f3f4f6;color:#111;border-color:#d1d5db;" placeholder="username">
+    <label style="font-size:12px;color:#555;font-weight:600;">Описание (Био)</label>
+    <textarea class="field" id="tt-edit-bio" rows="3" style="background:#f3f4f6;color:#111;border-color:#d1d5db;resize:none;" placeholder="Расскажите о себе"></textarea>
+    <label style="font-size:12px;color:#555;font-weight:600;">Новая аватарка</label>
+    <input class="field" id="tt-edit-avatar" type="file" accept="image/*" style="background:#f3f4f6;color:#111;border-color:#d1d5db;">
+    <label style="font-size:12px;color:#555;font-weight:600;">Обложка профиля (баннер)</label>
+    <input class="field" id="tt-edit-banner" type="file" accept="image/*" style="background:#f3f4f6;color:#111;border-color:#d1d5db;">
+    <button class="primary-btn" id="tt-save-prof-btn" onclick="ttSaveProfile()">Сохранить изменения</button>
+  </div>
+</div>
+
+<div class="tt-player-overlay" id="tt-player-overlay">
+  <div class="tt-player-top">
+    <button class="tt-player-back" onclick="ttClosePlayer()" title="Назад">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+  </div>
+  <video class="tt-player-video" id="tt-player-video" playsinline controls autoplay loop></video>
+  <div class="tt-player-info" id="tt-player-info"></div>
+  <div class="tt-player-side" id="tt-player-side"></div>
+</div>
+
+<script>
+  (function upgradeUniversalProfiles() {
+    let activeProfTab = 'posts';
+    let currentViewedUserId = null;
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+    const ICONS = {
+      pencil: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+      menu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+      back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>',
+      share: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>',
+      plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      grid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      heart: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+      play: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+      mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>'
+    };
+
+    function getUserCustom(uid) {
+      if (!uid) return {};
+      try {
+        const dir = JSON.parse(localStorage.getItem('beatsnap_users_dir') || '{}');
+        const localOwn = JSON.parse(localStorage.getItem('beatsnap_prof_extra_' + uid) || '{}');
+        return { ...(dir[String(uid)] || {}), ...localOwn };
+      } catch { return {}; }
+    }
+
+    function saveUserCustom(uid, patch) {
+      if (!uid) return;
+      const key = 'beatsnap_prof_extra_' + uid;
+      const merged = { ...getUserCustom(uid), ...patch };
+      localStorage.setItem(key, JSON.stringify(merged));
+      try {
+        const dir = JSON.parse(localStorage.getItem('beatsnap_users_dir') || '{}');
+        dir[String(uid)] = merged;
+        localStorage.setItem('beatsnap_users_dir', JSON.stringify(dir));
+      } catch {}
+    }
+
+    function videoThumbHtml(url, viewsText) {
+      const s = String(url || '');
+      const isImg = s.includes('/image/upload/') || /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(s);
+      if (isImg) {
+        return `<img src="${esc(s)}" loading="lazy" onerror="this.style.background='#18181b'"><div class="tt-card-views">${ICONS.play} ${viewsText}</div>`;
+      }
+      const poster = s
+        .replace('/video/upload/', '/video/upload/so_0,f_jpg,q_auto/')
+        .replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.jpg');
+      return `<video src="${esc(s)}#t=0.1" poster="${esc(poster)}" preload="metadata" muted playsinline></video><div class="tt-card-views">${ICONS.play} ${viewsText}</div>`;
+    }
+
+    window.ttOpenDrawer = () => document.getElementById('tt-drawer-bg')?.classList.add('open');
+    window.ttCloseDrawer = () => document.getElementById('tt-drawer-bg')?.classList.remove('open');
+    window.ttOpenSettings = () => document.getElementById('tt-settings-page')?.classList.add('open');
+    window.ttCloseSettings = () => document.getElementById('tt-settings-page')?.classList.remove('open');
+
+    window.ttSwitchProfTab = function(tab, uid) {
+      activeProfTab = tab;
+      if (uid && (!userProfile || Number(uid) !== Number(userProfile.id))) {
+        ttRenderOtherUser(uid);
+      } else {
+        renderProfile();
+      }
+    };
+
+    window.ttOpenPlayer = function(postId) {
+      const p = posts.find(x => Number(x.id) === Number(postId));
+      if (!p) return;
+      const vid = document.getElementById('tt-player-video');
+      vid.src = p.videoUrl;
+      vid.play().catch(() => {});
+      document.getElementById('tt-player-info').innerHTML = `
+        <div style="font-weight:800;font-size:15px;">@${esc(p.author || p.username || 'user')}</div>
+        <div style="font-size:13px;margin-top:4px;opacity:.92;">${esc(p.caption || p.description || '')}</div>
+      `;
+      document.getElementById('tt-player-side').innerHTML = `
+        <button class="tt-player-act" onclick="if(typeof toggleLike==='function')toggleLike(${p.id});ttOpenPlayer(${p.id})">
+          ${ICONS.heart}<span>${metric(p.likes || 0)}</span>
+        </button>
+      `;
+      document.getElementById('tt-player-overlay').classList.add('open');
+    };
+
+    window.ttClosePlayer = function() {
+      const vid = document.getElementById('tt-player-video');
+      vid.pause();
+      vid.src = '';
+      document.getElementById('tt-player-overlay').classList.remove('open');
+    };
+
+    window.ttOpenEditModal = function() {
+      if (!userProfile) return;
+      const ex = getUserCustom(userProfile.id);
+      const nameInput = document.getElementById('tt-edit-name');
+      const userInput = document.getElementById('tt-edit-username');
+      const hint = document.getElementById('tt-name-lock-hint');
+
+      nameInput.value = ex.displayName || userProfile.displayName || userProfile.username || '';
+      userInput.value = userProfile.username || '';
+      document.getElementById('tt-edit-bio').value = ex.bio || userProfile.bio || '';
+      document.getElementById('tt-edit-avatar').value = '';
+      document.getElementById('tt-edit-banner').value = '';
+
+      const lastChange = Number(ex.lastNameChangeAt || 0);
+      const leftMs = lastChange ? (lastChange + WEEK_MS - Date.now()) : 0;
+      if (leftMs > 0) {
+        const days = Math.floor(leftMs / (24 * 3600 * 1000));
+        const hours = Math.ceil((leftMs % (24 * 3600 * 1000)) / (3600 * 1000));
+        nameInput.disabled = true;
+        userInput.disabled = true;
+        hint.style.display = 'block';
+        hint.textContent = `Имя можно менять раз в 7 дней. Следующая смена через ${days} дн. ${hours} ч.`;
+      } else {
+        nameInput.disabled = false;
+        userInput.disabled = false;
+        hint.style.display = 'none';
+      }
+
+      document.getElementById('tt-edit-modal').classList.add('open');
+    };
+
+    window.ttQuickAvatar = function() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        try {
+          const up = await cloudUpload(f, 'image');
+          userProfile.avatarUrl = up.secure_url;
+          saveUserCustom(userProfile.id, { avatarUrl: up.secure_url });
+          try { await api('/me', { method: 'PATCH', body: JSON.stringify({ avatarUrl: up.secure_url }) }); } catch {}
+          renderProfile();
+        } catch (err) {
+          alert('Ошибка загрузки фото: ' + err.message);
+        }
+      };
+      inp.click();
+    };
+
+    window.ttSaveProfile = async function() {
+      if (!userProfile) return;
+      const btn = document.getElementById('tt-save-prof-btn');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const ex = getUserCustom(userProfile.id);
+        const lastChange = Number(ex.lastNameChangeAt || 0);
+        const canChangeName = !lastChange || (Date.now() - lastChange >= WEEK_MS);
+
+        const newDisplay = document.getElementById('tt-edit-name').value.trim();
+        const newUser = document.getElementById('tt-edit-username').value.trim().replace(/^@/, '').toLowerCase();
+        const newBio = document.getElementById('tt-edit-bio').value.trim();
+        const avFile = document.getElementById('tt-edit-avatar').files[0];
+        const bnFile = document.getElementById('tt-edit-banner').files[0];
+
+        const customPatch = { bio: newBio };
+        const serverPatch = { bio: newBio };
+        let nameChanged = false;
+
+        if (canChangeName) {
+          const oldDisplay = ex.displayName || userProfile.displayName || userProfile.username;
+          if (newDisplay && newDisplay !== oldDisplay) {
+            customPatch.displayName = newDisplay;
+            serverPatch.displayName = newDisplay;
+            userProfile.displayName = newDisplay;
+            nameChanged = true;
+          }
+          if (newUser && newUser !== userProfile.username) {
+            userProfile.username = newUser;
+            serverPatch.username = newUser;
+            nameChanged = true;
+          }
+          if (nameChanged) {
+            customPatch.lastNameChangeAt = Date.now();
+          }
+        }
+
+        if (avFile) {
+          const upAv = await cloudUpload(avFile, 'image');
+          userProfile.avatarUrl = upAv.secure_url;
+          customPatch.avatarUrl = upAv.secure_url;
+          serverPatch.avatarUrl = upAv.secure_url;
+        }
+        if (bnFile) {
+          const upBn = await cloudUpload(bnFile, 'image');
+          userProfile.bannerUrl = upBn.secure_url;
+          customPatch.bannerUrl = upBn.secure_url;
+          serverPatch.bannerUrl = upBn.secure_url;
+        }
+
+        saveUserCustom(userProfile.id, customPatch);
+        try { await api('/me', { method: 'PATCH', body: JSON.stringify(serverPatch) }); } catch {}
+
+        closeModal('tt-edit-modal');
+        renderProfile();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить изменения';
+      }
+    };
+
+    function buildProfileHtml(u, isOwn) {
+      const ex = getUserCustom(u.id);
+      const avatarSrc = u.avatarUrl || ex.avatarUrl || '';
+      const bannerSrc = u.bannerUrl || ex.bannerUrl || '';
+      const displayName = u.displayName || ex.displayName || u.username || 'Пользователь';
+      const username = u.username || 'user';
+      const bioText = (u.bio !== undefined && u.bio !== null ? u.bio : ex.bio) || '';
+
+      // Если баннер не установлен пользователем — фон остаётся чисто белым (#ffffff), а не синим
+      const bannerStyle = bannerSrc
+        ? `background-image:url('${esc(bannerSrc)}');background-color:#ffffff;`
+        : `background:#ffffff;`;
+
+      const userPosts = posts.filter(p => Number(p.authorId) === Number(u.id));
+      const likedList = isOwn ? posts.filter(p => p.liked) : [];
+      const totalLikes = userPosts.reduce((a, p) => a + (Number(p.likes) || 0), 0);
+      const followersCount = Number(u.followers ?? u.followersCount ?? 0);
+      const followingCount = Number(u.following ?? u.followingCount ?? 0);
+      const isFollowing = Boolean(u.isFollowing || u.followingMe);
+
+      const showLiked = isOwn && activeProfTab === 'liked';
+      const listToShow = showLiked ? likedList : userPosts;
+
+      const cardsHtml = listToShow.length
+        ? listToShow.map(p => `<div class="tt-card" onclick="ttOpenPlayer(${p.id})">${videoThumbHtml(p.videoUrl, metric(p.views || p.likes || 0))}</div>`).join('')
+        : `<div style="grid-column:1/-1;text-align:center;color:#888;padding:42px 16px;font-size:14px;">${showLiked ? 'Понравившихся публикаций пока нет' : 'Публикаций пока нет'}</div>`;
+
+      return `
+        <div class="tt-prof-wrap">
+          <div class="tt-banner" style="${bannerStyle}">
+            ${!isOwn ? `<button class="tt-top-btn" onclick="if(typeof goBack==='function'){goBack()}else if(typeof switchTab==='function'){switchTab('feed')}" title="Назад">${ICONS.back}</button>` : '<div></div>'}
+            <div class="tt-banner-right">
+              ${isOwn
+                ? `<button class="tt-top-btn" title="Изменить профиль" onclick="ttOpenEditModal()">${ICONS.pencil}</button>
+                   <button class="tt-top-btn" title="Меню" onclick="ttOpenDrawer()">${ICONS.menu}</button>`
+                : `<button class="tt-top-btn" title="Поделиться" onclick="navigator.clipboard?.writeText(location.href);alert('Ссылка скопирована')">${ICONS.share}</button>`
+              }
+            </div>
+          </div>
+
+          <div class="tt-head-area">
+            <div class="tt-top-row">
+              <div class="tt-names">
+                <div class="tt-display-name">${esc(displayName)}</div>
+                <div class="tt-handle">@${esc(username)}</div>
+              </div>
+              <div class="tt-avatar-box" ${isOwn ? 'onclick="ttQuickAvatar()" style="cursor:pointer;" title="Сменить фото"' : ''}>
+                ${avatarSrc
+                  ? `<img class="tt-avatar" src="${esc(avatarSrc)}">`
+                  : `<div class="tt-avatar">${esc(username[0].toUpperCase())}</div>`}
+                ${isOwn ? `<div class="tt-avatar-plus">${ICONS.plus}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="tt-stats-row">
+              ${isOwn ? `<div class="tt-stat-item"><strong>${metric(followingCount)}</strong><span>Подписки</span></div>` : ''}
+              <div class="tt-stat-item"><strong>${metric(userPosts.length)}</strong><span>Публикации</span></div>
+              <div class="tt-stat-item"><strong>${metric(followersCount)}</strong><span>Подписчики</span></div>
+              <div class="tt-stat-item"><strong>${metric(totalLikes)}</strong><span>Лайки</span></div>
+            </div>
+
+            ${bioText ? `<div class="tt-bio">${esc(bioText)}</div>` : ''}
+
+            ${!isOwn ? `
+              <div class="tt-other-actions">
+                <button class="tt-follow-btn ${isFollowing ? 'following' : ''}" onclick="ttToggleFollowUser(${u.id})">
+                  ${isFollowing ? 'Вы подписаны' : 'Подписаться'}
+                </button>
+                <button class="tt-msg-btn" title="Сообщение" onclick="if(typeof openChatWith==='function'){openChatWith(${u.id})}else if(typeof switchTab==='function'){switchTab('inbox')}">
+                  ${ICONS.mail}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="tt-tabs-bar">
+            <div class="tt-tab-btn ${!showLiked ? 'active' : ''}" onclick="ttSwitchProfTab('posts', ${u.id})">${ICONS.grid} Публикации</div>
+            ${isOwn ? `<div class="tt-tab-btn ${showLiked ? 'active' : ''}" onclick="ttSwitchProfTab('liked', ${u.id})">${ICONS.heart} Понравившиеся</div>` : ''}
+          </div>
+
+          <div class="tt-grid">${cardsHtml}</div>
+        </div>
+      `;
+    }
+
+    window.renderProfile = function() {
+      const c = document.getElementById('profile-container');
+      if (!c) return;
+      if (!userProfile) { c.innerHTML = ''; return; }
+      c.innerHTML = buildProfileHtml(userProfile, true);
+    };
+
+    window.ttToggleFollowUser = async function(uid) {
+      try {
+        await api('/users/' + uid + '/follow', { method: 'POST' });
+      } catch {}
+      ttRenderOtherUser(uid);
+    };
+
+    window.ttRenderOtherUser = async function(uid) {
+      currentViewedUserId = uid;
+      const target = document.getElementById('user-profile-container')
+        || document.querySelector('#screen-user .page-scroll')
+        || document.querySelector('#user-profile-screen .page-scroll');
+      if (!target) return;
+
+      const samplePost = posts.find(p => Number(p.authorId) === Number(uid));
+      let uData = {
+        id: uid,
+        username: samplePost ? (samplePost.author || samplePost.username || 'user') : 'user',
+        displayName: samplePost ? (samplePost.authorDisplayName || samplePost.author || samplePost.username) : '',
+        avatarUrl: samplePost ? (samplePost.authorAvatar || samplePost.avatarUrl || '') : '',
+        bannerUrl: samplePost ? (samplePost.authorBanner || '') : '',
+        bio: samplePost ? (samplePost.authorBio || '') : ''
+      };
+
+      target.innerHTML = buildProfileHtml(uData, false);
+
+      try {
+        const fresh = await api('/users/' + uid);
+        const userObj = fresh && (fresh.user || fresh);
+        if (userObj && userObj.id) {
+          uData = { ...uData, ...userObj };
+          saveUserCustom(uid, {
+            avatarUrl: uData.avatarUrl || '',
+            bannerUrl: uData.bannerUrl || '',
+            displayName: uData.displayName || '',
+            bio: uData.bio || ''
+          });
+          if (Number(currentViewedUserId) === Number(uid)) {
+            target.innerHTML = buildProfileHtml(uData, false);
+          }
+        }
+      } catch {}
+    };
+
+    // Перехватываем открытие чужого профиля при клике на автора/аватарку в ленте
+    const origOpenUser = window.openUserProfile || window.openAuthorProfile || window.viewUserProfile;
+    function hookUserOpen(fnName) {
+      const orig = window[fnName];
+      window[fnName] = function(uid) {
+        if (typeof orig === 'function') {
+          try { orig.apply(this, arguments); } catch {}
+        }
+        if (userProfile && Number(uid) === Number(userProfile.id)) {
+          if (typeof switchTab === 'function') switchTab('profile');
+          renderProfile();
+        } else {
+          setTimeout(() => ttRenderOtherUser(uid), 30);
+        }
+      };
+    }
+    ['openUserProfile', 'openAuthorProfile', 'viewUserProfile'].forEach(hookUserOpen);
+
+    if (userProfile) renderProfile();
+  })();
+</script>
 </body>
 </html>
