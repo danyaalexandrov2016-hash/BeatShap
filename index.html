@@ -7150,5 +7150,525 @@ document.addEventListener('DOMContentLoaded',init);
     setInterval(applyDarkUserProfileFix, 600);
   })();
 </script>
+ <!-- BeatSnap Home Screen TikTok Layout Enhancement -->
+<style>
+  /* Верхняя панель: оставляем фирменный синий логотип BeatSnap слева, добавляем вкладки Подписки / Рекомендации и поиск */
+  .bs-top-bar {
+    position: fixed;
+    top: 12px;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+  .bs-top-tabs {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 auto;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 4px 12px;
+    border-radius: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .bs-top-tab {
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    padding-bottom: 4px;
+    transition: color 0.2s;
+  }
+  .bs-top-tab.active {
+    color: #ffffff;
+  }
+  .bs-top-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 25%;
+    right: 25%;
+    height: 2.5px;
+    background: #ffffff;
+    border-radius: 2px;
+  }
+  .bs-top-search {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    cursor: pointer;
+    pointer-events: auto;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.8));
+  }
+
+  /* Правая колонка действий в стиле TikTok */
+  .bs-tt-sidebar {
+    position: absolute;
+    right: 10px;
+    bottom: 78px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    pointer-events: auto;
+  }
+  .bs-tt-act {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: #ffffff;
+    cursor: pointer;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    user-select: none;
+  }
+  .bs-tt-act svg {
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+    transition: transform 0.15s;
+  }
+  .bs-tt-act:active svg {
+    transform: scale(0.88);
+  }
+  .bs-tt-act span {
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Иконка ИИ над аватаркой */
+  .bs-ai-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(20, 20, 24, 0.72);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Аватарка с красным плюсиком подписки */
+  .bs-tt-avatar-wrap {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    cursor: pointer;
+  }
+  .bs-tt-avatar-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    object-fit: cover;
+    background: #18181b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+  }
+  .bs-tt-follow-plus {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fe2c55;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #ffffff;
+  }
+  .bs-tt-follow-plus.hidden {
+    display: none;
+  }
+
+  /* Активные состояния лайка и закладки */
+  .bs-tt-act.liked svg {
+    fill: #fe2c55;
+    stroke: #fe2c55;
+  }
+  .bs-tt-act.saved svg {
+    fill: #face15;
+    stroke: #face15;
+  }
+
+  /* Крутящаяся музыкальная пластинка снизу справа */
+  .bs-disc-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #111 32%, #2c2c30 34%, #111 52%, #2c2c30 54%, #111 72%, #222 100%);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4px;
+    cursor: pointer;
+    animation: bsSpinDisc 5s linear infinite;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  }
+  .bs-disc-center {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #0084ff;
+    border: 1.5px solid #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  @keyframes bsSpinDisc {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Нижний блок автора, описания и бегущей строки трека */
+  .bs-tt-bottom-info {
+    position: absolute;
+    left: 14px;
+    right: 76px;
+    bottom: 76px;
+    z-index: 24;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    pointer-events: auto;
+  }
+  .bs-tt-author-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 5px;
+    cursor: pointer;
+  }
+  .bs-tt-date {
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.75);
+  }
+  .bs-tt-caption {
+    font-size: 14px;
+    line-height: 1.35;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .bs-tt-sound-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 4px 10px;
+    border-radius: 12px;
+    max-width: 100%;
+    cursor: pointer;
+  }
+  .bs-tt-sound-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .bs-tt-sound-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Модальное окно ИИ-ассистента и страницы звука */
+  .bs-overlay-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 9999;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .bs-overlay-modal.open {
+    display: flex;
+  }
+  .bs-overlay-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: #121215;
+    color: #ffffff;
+    border-radius: 20px 20px 0 0;
+    padding: 18px 18px 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .bs-overlay-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .bs-overlay-close {
+    background: rgba(255, 255, 255, 0.1);
+    border: 0;
+    color: #fff;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Скрываем дублирующиеся старые кнопки внутри карточки ленты, не трогая синий логотип BeatSnap и нижнюю навигацию */
+  .feed-item .actions-col,
+  .feed-item .video-actions,
+  .feed-item .post-actions,
+  .feed-item .video-meta,
+  .feed-item .post-info {
+    display: none !important;
+  }
+</style>
+
+<!-- Модальное окно ИИ-помощника по видео -->
+<div class="bs-overlay-modal" id="bs-ai-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="bs-overlay-sheet">
+    <div class="bs-overlay-head">
+      <span>BeatSnap AI — Анализ ролика</span>
+      <button class="bs-overlay-close" onclick="document.getElementById('bs-ai-modal').classList.remove('open')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="bs-ai-content" style="font-size:14px;line-height:1.5;color:#d4d4d8;"></div>
+  </div>
+</div>
+
+<!-- Модальное окно трека (пластинки) -->
+<div class="bs-overlay-modal" id="bs-sound-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="bs-overlay-sheet">
+    <div class="bs-overlay-head">
+      <span>Оригинальный звук</span>
+      <button class="bs-overlay-close" onclick="document.getElementById('bs-sound-modal').classList.remove('open')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="bs-sound-content"></div>
+  </div>
+</div>
+
+<script>
+(function initTikTokHomeUI() {
+  const SVG = {
+    ai: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/></svg>',
+    plus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    heart: '<svg width="30" height="30" viewBox="0 0 24 24" fill="rgba(255,255,255,0.95)" stroke="#ffffff" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    comment: '<svg width="29" height="29" viewBox="0 0 24 24" fill="rgba(255,255,255,0.95)" stroke="#ffffff" stroke-width="1.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    bookmark: '<svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(255,255,255,0.95)" stroke="#ffffff" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+    share: '<svg width="29" height="29" viewBox="0 0 24 24" fill="rgba(255,255,255,0.95)" stroke="#ffffff" stroke-width="1.5"><path d="M14 5l7 7-7 7v-4.5c-5.5 0-9.2 1.8-11 5.5 1-5.5 4.2-10 11-10.5V5z"/></svg>',
+    search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    music: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+  };
+
+  function getSavedIds() {
+    try { return JSON.parse(localStorage.getItem('bs_saved_posts') || '[]'); } catch { return []; }
+  }
+  function toggleSavedId(id) {
+    const arr = getSavedIds();
+    const idx = arr.indexOf(id);
+    if (idx >= 0) arr.splice(idx, 1); else arr.push(id);
+    localStorage.setItem('bs_saved_posts', JSON.stringify(arr));
+    return idx < 0;
+  }
+
+  // Добавляем верхние вкладки (Подписки / Рекомендации) и иконку поиска, сохраняя синюю надпись BeatSnap слева
+  function ensureTopHeader() {
+    const home = document.getElementById('screen-feed') || document.getElementById('screen-home') || document.body;
+    if (!home || document.getElementById('bs-tt-top-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'bs-tt-top-bar';
+    bar.className = 'bs-top-bar';
+    bar.innerHTML = `
+      <div style="width:90px;"></div>
+      <div class="bs-top-tabs">
+        <div class="bs-top-tab" data-tab="following" onclick="bsSwitchFeedTab(this)">Подписки</div>
+        <div class="bs-top-tab active" data-tab="foryou" onclick="bsSwitchFeedTab(this)">Рекомендации</div>
+      </div>
+      <div class="bs-top-search" title="Поиск" onclick="if(typeof switchTab==='function')switchTab('search')">${SVG.search}</div>
+    `;
+    const feedScreen = document.getElementById('screen-feed') || document.getElementById('screen-home');
+    if (feedScreen) feedScreen.appendChild(bar);
+  }
+
+  window.bsSwitchFeedTab = function(el) {
+    document.querySelectorAll('.bs-top-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    if (typeof renderFeed === 'function') renderFeed();
+  };
+
+  window.bsOpenAIHelper = function(postId) {
+    const p = (window.posts || []).find(x => x.id === postId) || {};
+    const box = document.getElementById('bs-ai-content');
+    const title = p.caption || p.description || 'Видео без описания';
+    const author = p.username || 'creator';
+    box.innerHTML = `
+      <div style="background:rgba(255,255,255,0.06);padding:12px;border-radius:12px;margin-bottom:12px;">
+        <div style="font-weight:700;color:#fff;margin-bottom:4px;">Краткая сводка ролика</div>
+        <div>Автор: <strong>@${author}</strong></div>
+        <div>Тема: ${title}</div>
+        <div>Рекомендованные хештеги: #BeatSnap #Recommendations #Trend</div>
+      </div>
+      <button onclick="document.getElementById('bs-ai-modal').classList.remove('open')" style="width:100%;padding:11px;border-radius:10px;border:0;background:#0084ff;color:#fff;font-weight:700;cursor:pointer;">Понятно</button>
+    `;
+    document.getElementById('bs-ai-modal').classList.add('open');
+  };
+
+  window.bsOpenSoundSheet = function(postId) {
+    const p = (window.posts || []).find(x => x.id === postId) || {};
+    const author = p.username || 'beatshapofficial';
+    const soundName = p.soundName || ('Оригинальный звук - @' + author);
+    const sameCount = (window.posts || []).filter(x => x.authorId === p.authorId).length || 1;
+    const box = document.getElementById('bs-sound-content');
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div class="bs-disc-btn" style="flex-shrink:0;margin:0;">
+          <div class="bs-disc-center">${author[0].toUpperCase()}</div>
+        </div>
+        <div style="min-width:0;">
+          <div style="font-weight:800;font-size:15px;color:#fff;word-break:break-word;">${soundName}</div>
+          <div style="font-size:13px;color:#a1a1aa;margin-top:2px;">@${author} · ${sameCount} публикаций</div>
+        </div>
+      </div>
+      <button onclick="document.getElementById('bs-sound-modal').classList.remove('open');if(typeof switchTab==='function')switchTab('upload')" style="width:100%;padding:12px;border-radius:12px;border:0;background:#0084ff;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">Использовать звук</button>
+    `;
+    document.getElementById('bs-sound-modal').classList.add('open');
+  };
+
+  window.bsToggleBookmark = function(postId, el) {
+    const isNowSaved = toggleSavedId(postId);
+    el.classList.toggle('saved', isNowSaved);
+    const cntEl = el.querySelector('span');
+    if (cntEl) {
+      const cur = parseInt(cntEl.textContent || '0', 10) || 0;
+      cntEl.textContent = isNowSaved ? cur + 1 : Math.max(0, cur - 1);
+    }
+  };
+
+  function decorateFeedCards() {
+    ensureTopHeader();
+    const cards = document.querySelectorAll('.feed-item, .post-card, .video-slide');
+    const savedIds = getSavedIds();
+
+    cards.forEach((card, idx) => {
+      if (card.dataset.ttEnhanced === '1') return;
+      const post = (window.posts && window.posts[idx]) ? window.posts[idx] : null;
+      if (!post) return;
+      card.dataset.ttEnhanced = '1';
+
+      const authorName = post.username || 'user';
+      const avatarUrl = post.avatarUrl || '';
+      const isLiked = !!post.liked;
+      const isSaved = savedIds.includes(post.id);
+      const likesCount = Number(post.likes) || 0;
+      const commentsCount = Number(post.commentsCount ?? post.comments?.length ?? 0);
+      const savesCount = (Number(post.saves) || 0) + (isSaved ? 1 : 0);
+      const sharesCount = Number(post.shares) || 1;
+      const caption = post.caption || post.description || '';
+      const soundTitle = post.soundName || ('Оригинальный звук - ' + authorName);
+
+      // Правая панель действий
+      const side = document.createElement('div');
+      side.className = 'bs-tt-sidebar';
+      side.innerHTML = `
+        <div class="bs-tt-act" title="BeatSnap AI" onclick="event.stopPropagation();bsOpenAIHelper(${post.id})">
+          <div class="bs-ai-badge">${SVG.ai}</div>
+        </div>
+
+        <div class="bs-tt-avatar-wrap" onclick="event.stopPropagation();if(typeof openUserProfile==='function')openUserProfile(${post.authorId})">
+          ${avatarUrl
+            ? `<img class="bs-tt-avatar-img" src="${avatarUrl}">`
+            : `<div class="bs-tt-avatar-img">${authorName[0].toUpperCase()}</div>`}
+          <div class="bs-tt-follow-plus" onclick="event.stopPropagation();this.classList.add('hidden');if(typeof toggleFollow==='function')toggleFollow(${post.authorId})">${SVG.plus}</div>
+        </div>
+
+        <div class="bs-tt-act ${isLiked ? 'liked' : ''}" onclick="event.stopPropagation();if(typeof toggleLike==='function')toggleLike(${post.id});this.classList.toggle('liked')">
+          ${SVG.heart}
+          <span>${likesCount}</span>
+        </div>
+
+        <div class="bs-tt-act" onclick="event.stopPropagation();if(typeof openComments==='function')openComments(${post.id})">
+          ${SVG.comment}
+          <span>${commentsCount}</span>
+        </div>
+
+        <div class="bs-tt-act ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation();bsToggleBookmark(${post.id}, this)">
+          ${SVG.bookmark}
+          <span>${savesCount}</span>
+        </div>
+
+        <div class="bs-tt-act" onclick="event.stopPropagation();navigator.clipboard?.writeText(location.href);if(typeof sharePost==='function')sharePost(${post.id})">
+          ${SVG.share}
+          <span>${sharesCount}</span>
+        </div>
+
+        <div class="bs-disc-btn" title="Открыть звук" onclick="event.stopPropagation();bsOpenSoundSheet(${post.id})">
+          ${avatarUrl
+            ? `<img class="bs-disc-center" src="${avatarUrl}">`
+            : `<div class="bs-disc-center">${authorName[0].toUpperCase()}</div>`}
+        </div>
+      `;
+
+      // Нижняя информация об авторе и звуке
+      const info = document.createElement('div');
+      info.className = 'bs-tt-bottom-info';
+      info.innerHTML = `
+        <div class="bs-tt-author-row" onclick="event.stopPropagation();if(typeof openUserProfile==='function')openUserProfile(${post.authorId})">
+          <span>@${authorName}</span>
+          <span class="bs-tt-date">· недавно</span>
+        </div>
+        ${caption ? `<div class="bs-tt-caption">${caption}</div>` : ''}
+        <div class="bs-tt-sound-row" onclick="event.stopPropagation();bsOpenSoundSheet(${post.id})">
+          ${SVG.music}
+          <span class="bs-tt-sound-badge">Звук</span>
+          <span class="bs-tt-sound-text">${soundTitle}</span>
+        </div>
+      `;
+
+      card.appendChild(side);
+      card.appendChild(info);
+    });
+  }
+
+  const obs = new MutationObserver(() => decorateFeedCards());
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(decorateFeedCards, 300);
+})();
+</script>
+ 
 </body>
 </html>
