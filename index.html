@@ -9811,5 +9811,522 @@ document.addEventListener('DOMContentLoaded',init);
     setInterval(bindBackArrows, 400);
   })();
 </script>
+ <!-- BeatSnap Tako Fix: Re-openable + Suggestions + Reliable Send -->
+<style>
+  #bs-tako-screen, .bs-tako-overlay, [id*="tako-modal"], [id*="tako-chat"] {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    z-index: 2147483000 !important;
+    display: none;
+    flex-direction: column !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  }
+  #bs-tako-screen.bs-tako-open {
+    display: flex !important;
+  }
+  .bs-tako-inner {
+    width: 100%;
+    max-width: 820px;
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+  }
+  .bs-tako-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+  }
+  .bs-tako-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bs-tako-back {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #111111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .bs-tako-back:active {
+    background: #f2f2f2;
+  }
+  .bs-tako-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00f2fe 0%, #4facfe 45%, #fe2c55 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .bs-tako-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111111;
+  }
+  .bs-tako-head-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f5f5f7;
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+  .bs-tako-icon-btn {
+    border: none;
+    background: transparent;
+    color: #111111;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bs-tako-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bs-tako-welcome-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #666666;
+    margin-bottom: 6px;
+  }
+  .bs-tako-card {
+    background: #f5f5f7;
+    border: none;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111111;
+    cursor: pointer;
+  }
+  .bs-tako-card:active {
+    background: #eaeaea;
+  }
+  .bs-tako-msg {
+    max-width: 84%;
+    padding: 11px 14px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .bs-tako-msg.user {
+    align-self: flex-end;
+    background: #111111;
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+  }
+  .bs-tako-msg.ai {
+    align-self: flex-start;
+    background: #f3f4f6;
+    color: #111111;
+    border-bottom-left-radius: 4px;
+  }
+  .bs-tako-footer {
+    padding: 10px 14px 14px;
+    background: #ffffff;
+    border-top: 1px solid #f0f0f0;
+    flex-shrink: 0;
+  }
+  .bs-tako-input-box {
+    background: #f5f5f7;
+    border-radius: 22px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bs-tako-input {
+    width: 100%;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    color: #111111 !important;
+    font-size: 16px !important;
+    font-family: inherit !important;
+    resize: none;
+    min-height: 24px;
+    max-height: 110px;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  .bs-tako-input-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bs-tako-send {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: #111111;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .bs-tako-send:disabled {
+    opacity: 0.4;
+  }
+</style>
+
+<script>
+(function() {
+  if (window.__bsTakoV8Ready) return;
+  window.__bsTakoV8Ready = true;
+
+  var suggestions = [
+    "Придумай крутую идею для короткого видео в BeatSnap",
+    "Напиши рабочий калькулятор на Python",
+    "Как набрать больше просмотров и подписчиков?",
+    "Придумай 5 идей для смешных скетчей с другом"
+  ];
+
+  var history = [];
+  var userMemory = { name: "", age: "" };
+  var isSending = false;
+
+  function removeOldTakoOverlays() {
+    var oldIds = ["tako-modal", "tako-overlay", "bs-tako-modal", "tiktok-tako-overlay"];
+    for (var i = 0; i < oldIds.length; i++) {
+      var el = document.getElementById(oldIds[i]);
+      if (el && el.id !== "bs-tako-screen") {
+        el.remove();
+      }
+    }
+  }
+
+  function ensureScreen() {
+    removeOldTakoOverlays();
+    var screen = document.getElementById("bs-tako-screen");
+    if (screen) return screen;
+
+    screen = document.createElement("div");
+    screen.id = "bs-tako-screen";
+    screen.innerHTML =
+      '<div class="bs-tako-inner">' +
+        '<div class="bs-tako-header">' +
+          '<div class="bs-tako-head-left">' +
+            '<button type="button" class="bs-tako-back" id="bs-tako-close-btn" aria-label="Назад">' +
+              '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>' +
+            '</button>' +
+            '<div class="bs-tako-logo">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff"><circle cx="9" cy="11" r="1.8"/><circle cx="15" cy="11" r="1.8"/><path d="M8.5 15.2c1 .9 2.2 1.3 3.5 1.3s2.5-.4 3.5-1.3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>' +
+            '</div>' +
+            '<span class="bs-tako-title">BeatSnap Tako</span>' +
+          '</div>' +
+          '<div class="bs-tako-head-right">' +
+            '<button type="button" class="bs-tako-icon-btn" id="bs-tako-clear-btn" title="Новый чат">' +
+              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>' +
+            '</button>' +
+            '<button type="button" class="bs-tako-icon-btn" id="bs-tako-prompts-btn" title="Подсказки">' +
+              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bs-tako-body" id="bs-tako-body"></div>' +
+        '<div class="bs-tako-footer">' +
+          '<div class="bs-tako-input-box">' +
+            '<textarea class="bs-tako-input" id="bs-tako-input" lang="ru" rows="1" placeholder="Спросите о чём угодно"></textarea>' +
+            '<div class="bs-tako-input-actions">' +
+              '<button type="button" class="bs-tako-icon-btn" id="bs-tako-plus-btn" title="Новый вопрос">' +
+                '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+              '</button>' +
+              '<button type="button" class="bs-tako-send" id="bs-tako-send-btn" title="Отправить">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(screen);
+
+    document.getElementById("bs-tako-close-btn").addEventListener("click", function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeTako();
+    });
+
+    document.getElementById("bs-tako-clear-btn").addEventListener("click", function(e) {
+      e.preventDefault();
+      history = [];
+      renderBody();
+    });
+
+    document.getElementById("bs-tako-prompts-btn").addEventListener("click", function(e) {
+      e.preventDefault();
+      history = [];
+      renderBody();
+    });
+
+    document.getElementById("bs-tako-plus-btn").addEventListener("click", function(e) {
+      e.preventDefault();
+      var inp = document.getElementById("bs-tako-input");
+      inp.focus();
+    });
+
+    var sendBtn = document.getElementById("bs-tako-send-btn");
+    var inputEl = document.getElementById("bs-tako-input");
+
+    sendBtn.addEventListener("click", function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      sendTakoMessage();
+    });
+
+    inputEl.addEventListener("keydown", function(e) {
+      e.stopPropagation();
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendTakoMessage();
+      }
+    });
+
+    inputEl.addEventListener("keyup", function(e) { e.stopPropagation(); });
+    inputEl.addEventListener("keypress", function(e) { e.stopPropagation(); });
+
+    renderBody();
+    return screen;
+  }
+
+  function renderBody() {
+    var body = document.getElementById("bs-tako-body");
+    if (!body) return;
+    body.innerHTML = "";
+
+    if (history.length === 0) {
+      var title = document.createElement("div");
+      title.className = "bs-tako-welcome-title";
+      title.textContent = "С чего начнем?";
+      body.appendChild(title);
+
+      for (var i = 0; i < suggestions.length; i++) {
+        (function(text) {
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "bs-tako-card";
+          card.innerHTML =
+            '<span>' + text + '</span>' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+          card.addEventListener("click", function() {
+            var inp = document.getElementById("bs-tako-input");
+            inp.value = text;
+            sendTakoMessage();
+          });
+          body.appendChild(card);
+        })(suggestions[i]);
+      }
+      return;
+    }
+
+    for (var j = 0; j < history.length; j++) {
+      var item = history[j];
+      var msg = document.createElement("div");
+      msg.className = "bs-tako-msg " + (item.role === "user" ? "user" : "ai");
+      msg.textContent = item.text;
+      body.appendChild(msg);
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function extractMemory(text) {
+    var nameMatch = text.match(/меня\s+зовут\s+([А-Яа-яЁёA-Za-z0-9_-]+)/i);
+    if (nameMatch && nameMatch[1]) {
+      userMemory.name = nameMatch[1];
+    }
+    var ageMatch = text.match(/мне\s+(\d{1,2})\s*(?:лет|год|года)/i);
+    if (ageMatch && ageMatch[1]) {
+      userMemory.age = ageMatch[1];
+    }
+  }
+
+  function localFallbackReply(q) {
+    var low = q.toLowerCase();
+    if (low.indexOf("как меня зовут") !== -1) {
+      return userMemory.name
+        ? "Тебя зовут " + userMemory.name + (userMemory.age ? ", тебе " + userMemory.age + " лет." : ".")
+        : "Ты ещё не сказал своё имя. Напиши, например: «Меня зовут Даня».";
+    }
+    if (low.indexOf("сколько мне лет") !== -1) {
+      return userMemory.age ? "Тебе " + userMemory.age + " лет." : "Ты ещё не говорил свой возраст.";
+    }
+    if (low.indexOf("меня зовут") !== -1 || low.indexOf("мне ") !== -1 && (low.indexOf("лет") !== -1 || low.indexOf("год") !== -1)) {
+      var parts = [];
+      if (userMemory.name) parts.push("Приятно познакомиться, " + userMemory.name + "!");
+      if (userMemory.age) parts.push("Запомнил, что тебе " + userMemory.age + " лет.");
+      parts.push("Чем помочь в BeatSnap или с кодом?");
+      return parts.join(" ");
+    }
+    if (low.indexOf("калькулятор") !== -1 || low.indexOf("python") !== -1 || low.indexOf("питон") !== -1) {
+      return "Вот рабочий калькулятор на Python:\n\na = float(input('Первое число: '))\nop = input('Операция (+, -, *, /): ')\nb = float(input('Второе число: '))\nif op == '+': print(a + b)\nelif op == '-': print(a - b)\nelif op == '*': print(a * b)\nelif op == '/': print(a / b if b != 0 else 'На ноль делить нельзя')";
+    }
+    if (low.indexOf("привет") !== -1 || low.indexOf("здравствуй") !== -1) {
+      return (userMemory.name ? "Привет, " + userMemory.name + "! " : "Привет! ") + "Я BeatSnap Tako. Могу придумать идею для видео, написать код на Python или ответить на любой вопрос.";
+    }
+    return "Я получил твой вопрос: «" + q + "». Сейчас облачный сервер нейросети перегружен, но я на связи — задай вопрос про идеи для BeatSnap, Python или математику!";
+  }
+
+  async function askAI(prompt) {
+    var sys = "Ты дружелюбный ИИ-помощник BeatSnap Tako внутри видеоплатформы BeatSnap. Отвечай на русском языке чётко и по делу.";
+    if (userMemory.name) sys += " Пользователя зовут " + userMemory.name + ".";
+    if (userMemory.age) sys += " Ему " + userMemory.age + " лет.";
+
+    var messages = [{ role: "system", content: sys }];
+    var start = Math.max(0, history.length - 6);
+    for (var i = start; i < history.length; i++) {
+      messages.push({
+        role: history[i].role === "user" ? "user" : "assistant",
+        content: history[i].text
+      });
+    }
+
+    try {
+      var ctrl1 = new AbortController();
+      var t1 = setTimeout(function() { ctrl1.abort(); }, 9000);
+      var res1 = await fetch("https://api.llm7.io/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4o-mini", messages: messages }),
+        signal: ctrl1.signal
+      });
+      clearTimeout(t1);
+      if (res1.ok) {
+        var data1 = await res1.json();
+        var txt1 = data1 && data1.choices && data1.choices[0] && data1.choices[0].message && data1.choices[0].message.content;
+        if (txt1 && txt1.trim()) return txt1.trim();
+      }
+    } catch (e1) {}
+
+    try {
+      var ctrl2 = new AbortController();
+      var t2 = setTimeout(function() { ctrl2.abort(); }, 9000);
+      var url2 = "https://text.pollinations.ai/" + encodeURIComponent(sys + "\nВопрос: " + prompt);
+      var res2 = await fetch(url2, { signal: ctrl2.signal });
+      clearTimeout(t2);
+      if (res2.ok) {
+        var txt2 = await res2.text();
+        if (txt2 && txt2.trim() && txt2.indexOf("<html") === -1) return txt2.trim();
+      }
+    } catch (e2) {}
+
+    return localFallbackReply(prompt);
+  }
+
+  async function sendTakoMessage() {
+    if (isSending) return;
+    var inp = document.getElementById("bs-tako-input");
+    if (!inp) return;
+    var text = (inp.value || "").trim();
+    if (!text) return;
+
+    inp.value = "";
+    extractMemory(text);
+    history.push({ role: "user", text: text });
+    history.push({ role: "ai", text: "Думаю..." });
+    renderBody();
+
+    isSending = true;
+    var sendBtn = document.getElementById("bs-tako-send-btn");
+    if (sendBtn) sendBtn.disabled = true;
+
+    try {
+      var reply = await askAI(text);
+      history[history.length - 1].text = reply;
+    } catch (err) {
+      history[history.length - 1].text = localFallbackReply(text);
+    } finally {
+      isSending = false;
+      if (sendBtn) sendBtn.disabled = false;
+      renderBody();
+    }
+  }
+
+  function openTako() {
+    var screen = ensureScreen();
+    if (history.length === 0) renderBody();
+    screen.classList.add("bs-tako-open");
+    screen.style.display = "flex";
+    var videos = document.querySelectorAll("video");
+    for (var i = 0; i < videos.length; i++) {
+      try { videos[i].pause(); } catch (e) {}
+    }
+  }
+
+  function closeTako() {
+    var screen = document.getElementById("bs-tako-screen");
+    if (screen) {
+      screen.classList.remove("bs-tako-open");
+      screen.style.display = "none";
+    }
+    var videos = document.querySelectorAll("video");
+    for (var i = 0; i < videos.length; i++) {
+      var rect = videos[i].getBoundingClientRect();
+      if (rect.height > 200 && rect.top >= -100 && rect.top < window.innerHeight * 0.6) {
+        try { videos[i].play(); } catch (e) {}
+        break;
+      }
+    }
+  }
+
+  window.openBeatSnapTako = openTako;
+  window.closeBeatSnapTako = closeTako;
+
+  document.addEventListener("click", function(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+
+    var takoTrigger = target.closest(
+      '[data-bs-tako], .bs-ai-btn, .bs-tako-trigger, [title*="Tako"], [title*="AI"], [aria-label*="Tako"], [aria-label*="AI"]'
+    );
+    if (takoTrigger && !takoTrigger.closest("#bs-tako-screen")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openTako();
+    }
+  }, true);
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+      var screen = document.getElementById("bs-tako-screen");
+      if (screen && screen.classList.contains("bs-tako-open")) {
+        closeTako();
+      }
+    }
+  });
+})();
+</script>
 </body>
 </html>
