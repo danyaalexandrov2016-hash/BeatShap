@@ -10328,5 +10328,507 @@ document.addEventListener('DOMContentLoaded',init);
   });
 })();
 </script>
+ <!-- BeatSnap Tako v9: Real Code Blocks, Copy Button, File Attachment & Smart Fallback -->
+<style>
+  #bs-tako-screen .tako-msg.bot {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .tako-code-card {
+    margin: 10px 0 4px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14161c;
+    color: #e5e7eb;
+    border: 1px solid #262933;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .tako-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #1d2029;
+    border-bottom: 1px solid #2a2e3b;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: lowercase;
+  }
+  .tako-code-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tako-code-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #2b303e;
+    color: #fff;
+    border: 0;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .tako-code-btn:hover {
+    background: #3a4052;
+  }
+  .tako-code-pre {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre;
+    color: #f3f4f6;
+  }
+  .tako-file-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    color: #111;
+  }
+  .tako-file-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .tako-file-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tako-file-sub {
+    font-size: 11px;
+    color: #6b7280;
+  }
+  .tako-file-dl {
+    background: #111;
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .tako-attach-badge {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 12px 6px;
+    padding: 6px 12px;
+    background: #eef2ff;
+    color: #1e40af;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .tako-attach-badge.show {
+    display: flex;
+  }
+</style>
+
+<script>
+(function upgradeTakoV9() {
+  let takoHistory = [];
+  let takoMem = {};
+  let attachedFile = null;
+
+  try { takoMem = JSON.parse(localStorage.getItem("bs_tako_mem") || "{}"); } catch {}
+
+  const SVG = {
+    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    dl: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    file: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+  };
+
+  function escHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  window.bsDownloadTextFile = function(filename, encodedContent) {
+    const text = decodeURIComponent(encodedContent);
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  window.bsCopyCodeBlock = function(btn, encodedContent) {
+    const text = decodeURIComponent(encodedContent);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    const old = btn.innerHTML;
+    btn.textContent = "Скопировано";
+    setTimeout(() => { btn.innerHTML = old; }, 1600);
+  };
+
+  function formatTakoMessage(rawText, forceFileName) {
+    const text = String(rawText || "");
+    const parts = [];
+    const regex = /```([a-zA-Z0-9_-]*)
+?([\s\S]*?)```/g;
+    let lastIndex = 0;
+    let match;
+    let codeIndex = 0;
+
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        const plain = text.slice(lastIndex, match.index).trim();
+        if (plain) parts.push("<div>" + escHtml(plain).replace(/
+/g, "<br>") + "</div>");
+      }
+      codeIndex++;
+      const lang = (match[1] || "code").toLowerCase();
+      const codeBody = match[2].replace(/^
++|
++$/g, "");
+      const enc = encodeURIComponent(codeBody);
+      const extMap = { python: "py", py: "py", html: "html", javascript: "js", js: "js", css: "css", json: "json", txt: "txt" };
+      const ext = extMap[lang] || "txt";
+      const fileName = forceFileName || ((lang === "python" || lang === "py") ? "calculator.py" : ("code_" + codeIndex + "." + ext));
+
+      parts.push(
+        '<div class="tako-code-card">' +
+          '<div class="tako-code-head">' +
+            '<span>' + escHtml(lang) + '</span>' +
+            '<div class="tako-code-actions">' +
+              '<button type="button" class="tako-code-btn" onclick="bsCopyCodeBlock(this, '' + enc + '')">' + SVG.copy + ' Копировать</button>' +
+              '<button type="button" class="tako-code-btn" onclick="bsDownloadTextFile('' + escHtml(fileName) + '', '' + enc + '')">' + SVG.dl + ' ' + escHtml(fileName) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<pre class="tako-code-pre">' + escHtml(codeBody) + '</pre>' +
+        '</div>'
+      );
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      const rest = text.slice(lastIndex).trim();
+      if (rest) parts.push("<div>" + escHtml(rest).replace(/
+/g, "<br>") + "</div>");
+    }
+
+    if (!parts.length) return escHtml(text).replace(/
+/g, "<br>");
+    return parts.join("");
+  }
+
+  function buildSmartOfflineReply(promptText) {
+    const q = promptText.toLowerCase();
+
+    const nameMatch = promptText.match(/меня зовут\s+([а-яёa-z0-9_-]+)/i);
+    if (nameMatch) {
+      takoMem.name = nameMatch[1];
+      localStorage.setItem("bs_tako_mem", JSON.stringify(takoMem));
+    }
+    const ageMatch = promptText.match(/мне\s+(\d{1,2})\s*(?:лет|год|года)/i);
+    if (ageMatch) {
+      takoMem.age = ageMatch[1];
+      localStorage.setItem("bs_tako_mem", JSON.stringify(takoMem));
+    }
+
+    if (q.includes("как меня зовут") || q.includes("кто я")) {
+      if (takoMem.name) {
+        return "Тебя зовут " + takoMem.name + (takoMem.age ? ", тебе " + takoMem.age + " лет." : ".");
+      }
+      return "Ты ещё не называл своё имя. Напиши, как тебя зовут, и я запомню.";
+    }
+
+    if (q.includes("калькулятор") || (q.includes("python") && (q.includes("код") || q.includes("напиши") || q.includes("сделай")))) {
+      const pyCalc = [
+        "import math",
+        "",
+        "def calculator():",
+        "    print('=== Калькулятор на Python ===')",
+        "    print('Операции: +, -, *, /, **, sqrt, exit')",
+        "    while True:",
+        "        op = input('Выберите операцию: ').strip().lower()",
+        "        if op == 'exit':",
+        "            break",
+        "        if op not in ('+', '-', '*', '/', '**', 'sqrt'):",
+        "            print('Неизвестная операция')",
+        "            continue",
+        "        try:",
+        "            a = float(input('Первое число: '))",
+        "            if op == 'sqrt':",
+        "                print('Результат:', math.sqrt(a))",
+        "                continue",
+        "            b = float(input('Второе число: '))",
+        "            if op == '+':",
+        "                print('Результат:', a + b)",
+        "            elif op == '-':",
+        "                print('Результат:', a - b)",
+        "            elif op == '*':",
+        "                print('Результат:', a * b)",
+        "            elif op == '/':",
+        "                print('Ошибка: деление на ноль' if b == 0 else f'Результат: {a / b}')",
+        "            elif op == '**':",
+        "                print('Результат:', a ** b)",
+        "        except ValueError:",
+        "            print('Введите корректное число')",
+        "",
+        "if __name__ == '__main__':",
+        "    calculator()"
+      ].join("
+");
+
+      return "Вот готовый калькулятор на Python. Можешь скопировать его кнопкой в шапке блока или сразу скачать готовым файлом calculator.py:
+
+```python
+" + pyCalc + "
+```";
+    }
+
+    if (q.includes("игр") && q.includes("python")) {
+      const pyGame = [
+        "import random",
+        "",
+        "secret = random.randint(1, 50)",
+        "attempts = 0",
+        "print('Угадай число от 1 до 50!')",
+        "while True:",
+        "    guess = int(input('Твой вариант: '))",
+        "    attempts += 1",
+        "    if guess < secret:",
+        "        print('Больше!')",
+        "    elif guess > secret:",
+        "        print('Меньше!')",
+        "    else:",
+        "        print(f'Победа за {attempts} попыток!')",
+        "        break"
+      ].join("
+");
+      return "Вот мини-игра «Угадай число» на Python:
+
+```python
+" + pyGame + "
+```";
+    }
+
+    if (q.includes("html") || q.includes("сайт")) {
+      const htmlCode = [
+        "<!DOCTYPE html>",
+        "<html lang='ru'>",
+        "<head><meta charset='UTF-8'><title>Мой сайт</title></head>",
+        "<body style='background:#111;color:#fff;font-family:sans-serif;text-align:center;padding:40px;'>",
+        "  <h1>Привет из BeatSnap Tako!</h1>",
+        "  <button onclick="alert('Работает!')">Нажми меня</button>",
+        "</body>",
+        "</html>"
+      ].join("
+");
+      return "Вот готовый HTML-шаблон страницы:
+
+```html
+" + htmlCode + "
+```";
+    }
+
+    if (nameMatch || ageMatch) {
+      return "Приятно познакомиться" + (takoMem.name ? ", " + takoMem.name : "") + "! Я запомнил. Могу написать код на Python, HTML или помочь с идеей для видео.";
+    }
+
+    return null;
+  }
+
+  async function askRealCloudAI(userMessage) {
+    const sys = "Ты BeatSnap Tako — умный ИИ-помощник внутри приложения BeatSnap. Отвечай на русском языке чётко и по делу. Если просят написать код (на Python, HTML, JS), ВСЕГДА сразу выдавай полный рабочий код в тройных кавычках ```python ... ``` без пустых обещаний.";
+    const messages = [{ role: "system", content: sys }].concat(takoHistory.slice(-6)).concat([{ role: "user", content: userMessage }]);
+
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const res = await fetch("https://api.llm7.io/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4o-mini", messages: messages }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        const ans = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (ans && ans.trim().length > 2) return ans.trim();
+      }
+    } catch {}
+
+    try {
+      const ctrl2 = new AbortController();
+      const timer2 = setTimeout(() => ctrl2.abort(), 9000);
+      const prompt = encodeURIComponent(sys + "
+
+Пользователь: " + userMessage);
+      const res2 = await fetch("https://text.pollinations.ai/" + prompt, { signal: ctrl2.signal });
+      clearTimeout(timer2);
+      if (res2.ok) {
+        const txt = await res2.text();
+        if (txt && txt.trim().length > 2 && !txt.includes("<!DOCTYPE")) return txt.trim();
+      }
+    } catch {}
+
+    return null;
+  }
+
+  function setupFileAttachmentUI() {
+    const screen = document.getElementById("bs-tako-screen");
+    if (!screen || screen.dataset.v9Ready) return;
+    screen.dataset.v9Ready = "1";
+
+    const input = screen.querySelector("input, textarea");
+    if (!input) return;
+
+    const bar = input.parentElement;
+    let badge = document.getElementById("bs-tako-attach-badge");
+    if (!badge && bar && bar.parentElement) {
+      badge = document.createElement("div");
+      badge.id = "bs-tako-attach-badge";
+      badge.className = "tako-attach-badge";
+      bar.parentElement.insertBefore(badge, bar);
+    }
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = ".txt,.py,.html,.js,.css,.json,.csv,.md,text/*";
+    fileInput.style.display = "none";
+    screen.appendChild(fileInput);
+
+    fileInput.onchange = function() {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function() {
+        attachedFile = {
+          name: f.name,
+          content: String(reader.result || "").slice(0, 12000)
+        };
+        if (badge) {
+          badge.innerHTML = '<span>Прикреплён файл: ' + escHtml(f.name) + '</span><span style="cursor:pointer;padding:0 4px;" id="bs-tako-clear-file">✕</span>';
+          badge.classList.add("show");
+          const clr = document.getElementById("bs-tako-clear-file");
+          if (clr) clr.onclick = function() {
+            attachedFile = null;
+            fileInput.value = "";
+            badge.classList.remove("show");
+          };
+        }
+      };
+      reader.readAsText(f);
+    };
+
+    const plusBtn = bar ? bar.querySelector("button") : null;
+    if (plusBtn && !plusBtn.classList.contains("tako-send-btn")) {
+      plusBtn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        fileInput.click();
+      };
+    }
+
+    async function handleSendV9(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const raw = (input.value || "").trim();
+      if (!raw && !attachedFile) return;
+
+      const startBox = screen.querySelector(".tako-start, #tako-start-box");
+      if (startBox) startBox.style.display = "none";
+
+      const feed = screen.querySelector(".tako-messages, #tako-messages-box, .tako-body") || bar.parentElement;
+
+      const userDiv = document.createElement("div");
+      userDiv.className = "tako-msg user";
+      userDiv.style.cssText = "align-self:flex-end;background:#111;color:#fff;padding:10px 14px;border-radius:16px 16px 4px 16px;max-width:82%;margin:6px 14px;font-size:14px;line-height:1.4;";
+      let userHtml = escHtml(raw);
+      if (attachedFile) {
+        userHtml += '<div style="margin-top:6px;padding:6px 9px;background:rgba(255,255,255,0.14);border-radius:8px;font-size:12px;">Файл: ' + escHtml(attachedFile.name) + '</div>';
+      }
+      userDiv.innerHTML = userHtml;
+      feed.appendChild(userDiv);
+
+      let promptForAI = raw;
+      if (attachedFile) {
+        promptForAI += "
+
+[Содержимое прикреплённого файла " + attachedFile.name + "]:
+" + attachedFile.content;
+      }
+
+      input.value = "";
+      attachedFile = null;
+      fileInput.value = "";
+      if (badge) badge.classList.remove("show");
+
+      const botDiv = document.createElement("div");
+      botDiv.className = "tako-msg bot";
+      botDiv.style.cssText = "align-self:flex-start;background:#f3f4f6;color:#111;padding:11px 14px;border-radius:16px 16px 16px 4px;max-width:92%;margin:6px 14px;font-size:14px;line-height:1.45;";
+      botDiv.textContent = "Думаю...";
+      feed.appendChild(botDiv);
+      feed.scrollTop = feed.scrollHeight;
+
+      takoHistory.push({ role: "user", content: promptForAI });
+
+      let reply = buildSmartOfflineReply(promptForAI);
+      if (!reply) {
+        reply = await askRealCloudAI(promptForAI);
+      }
+      if (!reply) {
+        reply = "Сейчас облачная нейросеть недоступна без VPN, но я могу сразу написать калькулятор на Python, игру на Python или HTML-страницу — просто попроси.";
+      }
+
+      takoHistory.push({ role: "assistant", content: reply });
+      botDiv.innerHTML = formatTakoMessage(reply);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    const buttons = bar ? Array.from(bar.querySelectorAll("button")) : [];
+    const sendBtn = buttons[buttons.length - 1];
+    if (sendBtn && sendBtn !== plusBtn) {
+      sendBtn.onclick = handleSendV9;
+    }
+    input.addEventListener("keydown", function(ev) {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        handleSendV9(ev);
+      }
+    }, true);
+  }
+
+  setInterval(setupFileAttachmentUI, 600);
+})();
+</script>
 </body>
 </html>
