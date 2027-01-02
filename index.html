@@ -9163,5 +9163,82 @@ document.addEventListener('DOMContentLoaded',init);
     renderWelcome();
   })();
 </script>
+ <script>
+  (function fixRussianImeInput() {
+    let isComposing = false;
+
+    function unlockField(el) {
+      if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && !el.isContentEditable)) return;
+      if (el.readOnly) el.readOnly = false;
+      if (el.disabled) el.disabled = false;
+      el.style.userSelect = 'text';
+      el.style.webkitUserSelect = 'text';
+      el.style.pointerEvents = 'auto';
+      el.style.touchAction = 'manipulation';
+      el.setAttribute('lang', 'ru');
+    }
+
+    document.addEventListener('compositionstart', function (e) {
+      isComposing = true;
+      unlockField(e.target);
+    }, true);
+
+    document.addEventListener('compositionupdate', function (e) {
+      isComposing = true;
+    }, true);
+
+    document.addEventListener('compositionend', function (e) {
+      isComposing = false;
+      const el = e.target;
+      if (el) {
+        setTimeout(() => {
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }, 0);
+      }
+    }, true);
+
+    document.addEventListener('touchstart', function (e) {
+      const el = e.target && e.target.closest('input, textarea, [contenteditable="true"]');
+      if (el) {
+        unlockField(el);
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointerdown', function (e) {
+      const el = e.target && e.target.closest('input, textarea, [contenteditable="true"]');
+      if (el) {
+        unlockField(el);
+        if (document.activeElement !== el) {
+          setTimeout(() => {
+            try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+          }, 10);
+        }
+      }
+    }, true);
+
+    // Не даём глобальным горячим клавишам (пробел, стрелки, буквы) перехватывать ввод во время набора текста
+    ['keydown', 'keypress', 'keyup'].forEach(function (evtName) {
+      document.addEventListener(evtName, function (e) {
+        const ae = document.activeElement;
+        const isField = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+        if (isField || isComposing || e.isComposing || e.keyCode === 229) {
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    });
+
+    // При поднятии виртуальной клавиатуры прокручиваем поле ввода в видимую область
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+          setTimeout(() => {
+            try { ae.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+          }, 80);
+        }
+      });
+    }
+  })();
+</script>
 </body>
 </html>
