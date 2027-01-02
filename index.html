@@ -9697,5 +9697,119 @@ document.addEventListener('DOMContentLoaded',init);
     renderWelcome();
   })();
 </script>
+ <style>
+  #bs-tako-screen, #tako-modal, .bs-tako-overlay {
+    z-index: 99999 !important;
+  }
+  .bs-tako-back, #bs-tako-back, [data-tako-back] {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 100001 !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    touch-action: manipulation !important;
+  }
+</style>
+
+<script>
+  (function fixBeatSnapTakoBackButton() {
+    function closeAllTakoAndReturnToFeed() {
+      const selectors = [
+        '#bs-tako-screen',
+        '#tako-modal',
+        '#bs-tako-overlay',
+        '.bs-tako-overlay',
+        '.bs-tako-modal',
+        '[id*="tako"]'
+      ];
+      selectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+          if (el.id === 'bs-tako-back' || el.classList.contains('bs-tako-back')) return;
+          if (el.closest('button') || el.tagName === 'BUTTON' || el.tagName === 'SVG' || el.tagName === 'PATH') return;
+          const style = window.getComputedStyle(el);
+          if (style.position === 'fixed' || style.position === 'absolute' || el.classList.contains('open') || el.classList.contains('active')) {
+            el.classList.remove('open', 'active');
+            el.style.display = 'none';
+          }
+        });
+      });
+
+      const homeScreen = document.getElementById('screen-home');
+      if (homeScreen) {
+        homeScreen.style.display = '';
+        homeScreen.classList.add('active');
+      }
+
+      if (typeof window.switchTab === 'function') {
+        try { window.switchTab('home'); } catch (e) {}
+      } else if (typeof window.showScreen === 'function') {
+        try { window.showScreen('screen-home'); } catch (e) {}
+      }
+
+      document.querySelectorAll('video').forEach(v => {
+        const rect = v.getBoundingClientRect();
+        if (rect.height > 200 && rect.top >= -50 && rect.top < window.innerHeight / 2) {
+          v.play().catch(() => {});
+        }
+      });
+    }
+
+    window.closeBeatSnapTako = closeAllTakoAndReturnToFeed;
+
+    function bindBackArrows() {
+      document.querySelectorAll('[id*="tako"], [class*="tako"]').forEach(container => {
+        const btns = container.querySelectorAll('button, .bs-tako-back, #bs-tako-back, [data-tako-back], span, div');
+        btns.forEach(btn => {
+          if (btn.dataset.takoBackBound === '1') return;
+          const rect = btn.getBoundingClientRect();
+          const text = (btn.textContent || '').trim();
+          const hasArrowSvg = btn.querySelector('svg polyline[points*="15 18 9 12 15 6"], svg path[d*="M19 12H5"], svg path[d*="15 18"]');
+          const isBackId = (btn.id && btn.id.toLowerCase().includes('back')) || (btn.className && typeof btn.className === 'string' && btn.className.toLowerCase().includes('back'));
+          const isTopLeftArrow = rect.width > 0 && rect.width <= 64 && rect.height > 0 && rect.height <= 64 && rect.left < 90 && rect.top < 90 && (hasArrowSvg || text === '←' || text === '<' || isBackId);
+
+          if (isBackId || isTopLeftArrow) {
+            btn.dataset.takoBackBound = '1';
+            btn.style.pointerEvents = 'auto';
+            btn.style.cursor = 'pointer';
+            ['click', 'touchend'].forEach(evtName => {
+              btn.addEventListener(evtName, function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeAllTakoAndReturnToFeed();
+              }, true);
+            });
+          }
+        });
+      });
+    }
+
+    document.addEventListener('click', function(e) {
+      const target = e.target;
+      if (!target) return;
+      const takoRoot = target.closest('[id*="tako"], [class*="tako"]');
+      if (!takoRoot) return;
+      const clickable = target.closest('button, [role="button"], .bs-tako-back, #bs-tako-back, [data-tako-back], svg');
+      if (!clickable) return;
+      const rect = clickable.getBoundingClientRect();
+      if (rect.left < 95 && rect.top < 95 && rect.width <= 70) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAllTakoAndReturnToFeed();
+      }
+    }, true);
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeAllTakoAndReturnToFeed();
+      }
+    });
+
+    setInterval(bindBackArrows, 400);
+  })();
+</script>
 </body>
 </html>
