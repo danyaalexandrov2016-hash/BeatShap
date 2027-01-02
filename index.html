@@ -5793,6 +5793,225 @@ document.addEventListener('DOMContentLoaded',init);
     };
   })();
 </script>
+ <style>
+  .bs-reply-btn {
+    display: inline-block;
+    margin-top: 4px;
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    cursor: pointer;
+    user-select: none;
+  }
+  .bs-reply-btn:hover {
+    color: #111827;
+  }
+  .bs-author-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #fe2c55;
+    border-radius: 4px;
+    vertical-align: middle;
+    line-height: 1.4;
+  }
+  .bs-reply-to-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 2px;
+  }
+  .bs-reply-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 14px;
+    background: #f3f4f6;
+    border-top: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #374151;
+  }
+  .bs-reply-banner.active {
+    display: flex;
+  }
+  .bs-reply-cancel {
+    cursor: pointer;
+    font-weight: 700;
+    color: #6b7280;
+    padding: 2px 6px;
+  }
+</style>
+
+<script>
+  (function enableCommentRepliesAndAuthorBadge() {
+    let replyingToUser = null;
+
+    function getActivePostAuthorId() {
+      try {
+        if (typeof currentPostId !== 'undefined' && Array.isArray(posts)) {
+          const p = posts.find(x => String(x.id) === String(currentPostId));
+          if (p) return p.authorId;
+        }
+        const activeSlide = document.querySelector('.video-slide.active, .feed-item.active');
+        if (activeSlide && activeSlide.dataset && activeSlide.dataset.authorId) {
+          return activeSlide.dataset.authorId;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function getCommentInput() {
+      return document.querySelector('#comment-input, input[placeholder*="коммента" i], textarea[placeholder*="коммента" i]');
+    }
+
+    function ensureReplyBanner(inputEl) {
+      if (!inputEl) return null;
+      const bar = inputEl.closest('form, .comment-input-wrap, .comments-footer, div');
+      if (!bar || !bar.parentElement) return null;
+      let banner = bar.parentElement.querySelector('#bs-reply-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'bs-reply-banner';
+        banner.className = 'bs-reply-banner';
+        banner.innerHTML = '<span id="bs-reply-text"></span><span class="bs-reply-cancel" id="bs-reply-cancel-btn">Отмена</span>';
+        bar.parentElement.insertBefore(banner, bar);
+        banner.querySelector('#bs-reply-cancel-btn').onclick = function() {
+          replyingToUser = null;
+          banner.classList.remove('active');
+        };
+      }
+      return banner;
+    }
+
+    window.bsStartReply = function(username) {
+      const cleanName = String(username || '').replace(/^@/, '').trim();
+      if (!cleanName) return;
+      replyingToUser = cleanName;
+      const inp = getCommentInput();
+      if (inp) {
+        const banner = ensureReplyBanner(inp);
+        if (banner) {
+          banner.querySelector('#bs-reply-text').textContent = 'Ответ пользователю @' + cleanName;
+          banner.classList.add('active');
+        }
+        inp.focus();
+      }
+    };
+
+    function formatCommentNode(item) {
+      if (!item || item.dataset.bsReplyEnhanced === '1') return;
+
+      const authorId = getActivePostAuthorId();
+      const handleEl = Array.from(item.querySelectorAll('*')).find(el => {
+        const t = (el.textContent || '').trim();
+        return el.children.length === 0 && /^@[a-zA-Z0-9_.-]+$/.test(t);
+      });
+
+      if (!handleEl) return;
+      item.dataset.bsReplyEnhanced = '1';
+
+      const handleText = handleEl.textContent.trim();
+      const rawUsername = handleText.replace(/^@/, '');
+
+      let isPostAuthor = false;
+      if (authorId && Array.isArray(posts)) {
+        const authorPost = posts.find(p => String(p.authorId) === String(authorId));
+        if (authorPost && authorPost.authorUsername && authorPost.authorUsername.toLowerCase() === rawUsername.toLowerCase()) {
+          isPostAuthor = true;
+        }
+      }
+      if (!isPostAuthor && typeof userProfile !== 'undefined' && userProfile && authorId && String(userProfile.id) === String(authorId)) {
+        if (userProfile.username && userProfile.username.toLowerCase() === rawUsername.toLowerCase()) {
+          isPostAuthor = true;
+        }
+      }
+
+      if (isPostAuthor && !handleEl.parentElement.querySelector('.bs-author-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'bs-author-badge';
+        badge.textContent = 'Автор';
+        handleEl.insertAdjacentElement('afterend', badge);
+      }
+
+      const textCandidates = Array.from(item.querySelectorAll('div, p, span')).filter(el => {
+        return el !== handleEl && !el.contains(handleEl) && el.children.length === 0 && (el.textContent || '').trim().length > 0;
+      });
+
+      const bodyEl = textCandidates.find(el => {
+        const txt = el.textContent.trim();
+        return !/^\d{2}\.\d{2}\.\d{4}/.test(txt) && txt !== 'Автор' && txt !== 'Ответить';
+      });
+
+      if (bodyEl) {
+        const fullTxt = bodyEl.textContent.trim();
+        const replyMatch = fullTxt.match(/^@([a-zA-Z0-9_.-]+)\s+([\s\S]+)$/);
+        if (replyMatch) {
+          const targetUser = replyMatch[1];
+          const cleanBody = replyMatch[2];
+          const label = document.createElement('div');
+          label.className = 'bs-reply-to-label';
+          label.textContent = 'Ответ @' + targetUser;
+          bodyEl.textContent = cleanBody;
+          bodyEl.parentElement.insertBefore(label, bodyEl);
+        }
+      }
+
+      const dateEl = textCandidates.find(el => /^\d{2}\.\d{2}\.\d{4}/.test(el.textContent.trim()));
+      const replyLink = document.createElement('span');
+      replyLink.className = 'bs-reply-btn';
+      replyLink.textContent = 'Ответить';
+      replyLink.onclick = function(e) {
+        e.stopPropagation();
+        window.bsStartReply(rawUsername);
+      };
+
+      if (dateEl && dateEl.parentElement) {
+        dateEl.insertAdjacentElement('afterend', replyLink);
+      } else if (bodyEl && bodyEl.parentElement) {
+        bodyEl.insertAdjacentElement('afterend', replyLink);
+      }
+    }
+
+    function scanAllComments() {
+      const containers = document.querySelectorAll('#comments-list > div, .comment-item, .comments-body > div');
+      containers.forEach(formatCommentNode);
+    }
+
+    const origFetch = window.fetch;
+    window.fetch = async function(url, options) {
+      try {
+        if (typeof url === 'string' && url.includes('/comments') && options && options.method === 'POST' && options.body && replyingToUser) {
+          const parsed = JSON.parse(options.body);
+          const textField = parsed.text !== undefined ? 'text' : (parsed.content !== undefined ? 'content' : null);
+          if (textField && typeof parsed[textField] === 'string') {
+            const prefix = '@' + replyingToUser + ' ';
+            if (!parsed[textField].startsWith(prefix)) {
+              parsed[textField] = prefix + parsed[textField];
+            }
+            options.body = JSON.stringify(parsed);
+          }
+          replyingToUser = null;
+          const banner = document.getElementById('bs-reply-banner');
+          if (banner) banner.classList.remove('active');
+        }
+      } catch (e) {}
+      const res = await origFetch.apply(this, arguments);
+      setTimeout(scanAllComments, 150);
+      setTimeout(scanAllComments, 500);
+      return res;
+    };
+
+    const observer = new MutationObserver(() => {
+      scanAllComments();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    setInterval(scanAllComments, 1000);
+  })();
+</script>
  
 </body>
 </html>
