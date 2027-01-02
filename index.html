@@ -5637,5 +5637,162 @@ document.addEventListener('DOMContentLoaded',init);
     if (userProfile) renderProfile();
   })();
 </script>
+ <script>
+  (function beatSnapProfanityFilter() {
+    const BAD_PATTERNS = [
+      /(?:^|[^а-яёa-z0-9])(?:[хx][уy][ййиеяюё][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[пp][иi1еe][зz3][дd][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[бb6][лl][яяa@][дtт]?[а-яёa-z0-9]*)/iu,
+      /(?:[еeё][бb6][а-яёa-z0-9]*|[уu][еe][бb6][а-яёa-z0-9]*|[зz][аa][еe][бb6][а-яёa-z0-9]*|[пp][оo][еe][бb6][а-яёa-z0-9]*|[дd][оo][лl][бb6][оo][еeё][бb6][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[сc][уy][кk][аaиi][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[мm][уy][дd][аaиi][кkч][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[гg][аaоo][нn][дd][оo][нn][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[шw][лl][юu][хx][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:[пp][иi1][дd][оoаaеe][рr][а-яёa-z0-9]*)/iu,
+      /(?:^|[^а-яёa-z0-9])(?:f+u+c+k+|s+h+i+t+|b+i+t+c+h+|c+u+n+t+|f+a+g+g*o+t+|n+i+g+g+[ae]+r*)[a-z0-9]*/iu
+    ];
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[@4]/g, 'а')
+        .replace(/[6]/g, 'б')
+        .replace(/[3]/g, 'з')
+        .replace(/[1!|]/g, 'и')
+        .replace(/[0]/g, 'о')
+        .replace(/[$5]/g, 'с')
+        .replace(/[7]/g, 'т')
+        .replace(/[*._\-+=~^`'"()\[\]{}\/\\]/g, '');
+    }
+
+    function hasProfanity(text) {
+      const raw = String(text || '');
+      const clean = normalizeText(raw);
+      return BAD_PATTERNS.some(rx => rx.test(raw) || rx.test(clean));
+    }
+
+    function maskProfanity(text) {
+      let out = String(text || '');
+      const inlinePatterns = [
+        /[хx][уy][ййиеяюё][а-яёa-z0-9]*/giu,
+        /[пp][иi1еe][зz3][дd][а-яёa-z0-9]*/giu,
+        /[бb6][лl][яяa@][дtт]?[а-яёa-z0-9]*/giu,
+        /(?:[пp][оo]|[зz][аa]|[уu]|[дd][оo][лl][бb6][оo])?[еeё][бb6][а-яёa-z0-9]*/giu,
+        /[сc][уy][кk][аaиi][а-яёa-z0-9]*/giu,
+        /[мm][уy][дd][аaиi][кkч][а-яёa-z0-9]*/giu,
+        /[гg][аaоo][нn][дd][оo][нn][а-яёa-z0-9]*/giu,
+        /[шw][лl][юu][хx][а-яёa-z0-9]*/giu,
+        /[пp][иi1][дd][оoаaеe][рr][а-яёa-z0-9]*/giu,
+        /(?:f+u+c+k+|s+h+i+t+|b+i+t+c+h+|c+u+n+t+|f+a+g+g*o+t+|n+i+g+g+[ae]+r*)[a-z0-9]*/giu
+      ];
+      inlinePatterns.forEach(rx => {
+        out = out.replace(rx, m => '*'.repeat(m.length));
+      });
+      return out;
+    }
+
+    function showModerationToast(msg) {
+      let t = document.getElementById('bs-mod-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'bs-mod-toast';
+        t.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.14);transition:opacity .25s;';
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => { t.style.opacity = '0'; }, 3000);
+    }
+
+    // 1. Проверка и маскировка уже написанных комментариев и описаний на экране
+    function cleanExistingDom() {
+      const selectors = [
+        '#comments-list div',
+        '#comments-list p',
+        '#comments-list span',
+        '.comment-text',
+        '.comment-body',
+        '.post-desc',
+        '.caption',
+        '[id*="comment"] div',
+        '[id*="comment"] p'
+      ];
+      document.querySelectorAll(selectors.join(',')).forEach(el => {
+        if (el.children.length === 0 && el.textContent && hasProfanity(el.textContent)) {
+          el.textContent = maskProfanity(el.textContent);
+        }
+      });
+    }
+
+    const observer = new MutationObserver(() => cleanExistingDom());
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    document.addEventListener('DOMContentLoaded', cleanExistingDom);
+    setTimeout(cleanExistingDom, 500);
+
+    // 2. Блокировка отправки новых комментариев, постов, сообщений и имён с матом
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+      const u = String(url || '');
+      const method = (opts && opts.method ? opts.method : 'GET').toUpperCase();
+
+      if ((method === 'POST' || method === 'PUT' || method === 'PATCH') && opts && typeof opts.body === 'string') {
+        if (u.includes('/comment') || u.includes('/post') || u.includes('/me') || u.includes('/register') || u.includes('/message')) {
+          try {
+            const data = JSON.parse(opts.body);
+            const fieldsToCheck = [data.text, data.comment, data.content, data.caption, data.description, data.title, data.username, data.displayName];
+            if (fieldsToCheck.some(v => v && hasProfanity(v))) {
+              showModerationToast('Отправка заблокирована: обнаружены запрещённые слова');
+              return new Response(JSON.stringify({ error: 'Текст содержит запрещённые слова' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json' }
+              });
+            }
+          } catch {}
+        }
+      }
+
+      const res = await origFetch.apply(this, arguments);
+
+      // Очистка старых комментариев прямо в ответе сервера при загрузке списка
+      if (u.includes('/comment') || u.includes('/post')) {
+        try {
+          const clone = res.clone();
+          const json = await clone.json();
+          let changed = false;
+
+          const scrubItem = (item) => {
+            if (!item || typeof item !== 'object') return;
+            ['text', 'comment', 'content', 'caption', 'description'].forEach(k => {
+              if (typeof item[k] === 'string' && hasProfanity(item[k])) {
+                item[k] = maskProfanity(item[k]);
+                changed = true;
+              }
+            });
+            if (Array.isArray(item.comments)) item.comments.forEach(scrubItem);
+          };
+
+          if (Array.isArray(json)) json.forEach(scrubItem);
+          else if (json && typeof json === 'object') {
+            scrubItem(json);
+            if (Array.isArray(json.comments)) json.comments.forEach(scrubItem);
+            if (Array.isArray(json.posts)) json.posts.forEach(scrubItem);
+          }
+
+          if (changed) {
+            return new Response(JSON.stringify(json), {
+              status: res.status,
+              statusText: res.statusText,
+              headers: res.headers
+            });
+          }
+        } catch {}
+      }
+
+      return res;
+    };
+  })();
+</script>
+ 
 </body>
 </html>
