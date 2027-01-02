@@ -8353,5 +8353,290 @@ document.addEventListener('DOMContentLoaded',init);
     window.addEventListener('resize', syncPositionAndVisibility);
   })();
 </script>
+ <style>
+  #bs-tiktok-bar { display: none !important; }
+
+  .bs-native-ai,
+  .bs-native-save,
+  .bs-native-disc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+    transition: transform 0.15s ease;
+  }
+  .bs-native-ai:active,
+  .bs-native-save:active,
+  .bs-native-disc:active {
+    transform: scale(0.9);
+  }
+  .bs-native-ai {
+    margin-bottom: 10px;
+  }
+  .bs-native-save {
+    margin: 6px 0;
+  }
+  .bs-native-save.saved svg {
+    fill: #facc15;
+    stroke: #facc15;
+  }
+  .bs-native-count {
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 3px;
+    line-height: 1;
+  }
+  .bs-native-disc {
+    margin-top: 10px;
+  }
+  .bs-disc-ring {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #111 0%, #111 26%, #2b2b2b 28%, #141414 48%, #2e2e2e 50%, #111 100%);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: bsSpinDisc 4.5s linear infinite;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  }
+  .bs-disc-core {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0077ff, #00d2ff);
+    border: 2px solid #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @keyframes bsSpinDisc {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+</style>
+
+<script>
+  (function integrateNativeRightColumn() {
+    const oldFloat = document.getElementById('bs-tiktok-bar');
+    if (oldFloat) oldFloat.remove();
+
+    function getSavedSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem('beatsnap_saved_posts') || '[]'));
+      } catch {
+        return new Set();
+      }
+    }
+    function saveSet(set) {
+      localStorage.setItem('beatsnap_saved_posts', JSON.stringify(Array.from(set)));
+    }
+
+    function findShareButton(col) {
+      const items = Array.from(col.children);
+      for (const el of items) {
+        if ((el.textContent || '').includes('Поделиться')) {
+          return el;
+        }
+      }
+      return null;
+    }
+
+    function findActionColumns() {
+      const cols = new Set();
+      const all = document.querySelectorAll('div, aside, section');
+      for (const el of all) {
+        if (el.children.length >= 3 && el.children.length <= 8) {
+          const shareEl = findShareButton(el);
+          if (shareEl && shareEl.parentElement === el) {
+            const rect = el.getBoundingClientRect();
+            if (rect.width > 20 && rect.width < 130 && rect.height > 120) {
+              cols.add(el);
+            }
+          }
+        }
+      }
+      return Array.from(cols);
+    }
+
+    function getPostIdForColumn(col) {
+      let node = col.parentElement;
+      for (let i = 0; i < 6 && node; i++) {
+        const attrId = node.getAttribute('data-post-id') || node.getAttribute('data-id') || node.id;
+        if (attrId && /\d+/.test(attrId)) {
+          return String(attrId.match(/\d+/)[0]);
+        }
+        node = node.parentElement;
+      }
+      return 'default';
+    }
+
+    function openAiSummary(col) {
+      let caption = '';
+      let author = '';
+      let node = col.parentElement;
+      for (let i = 0; i < 5 && node; i++) {
+        const text = (node.innerText || '').trim();
+        const atMatch = text.match(/@[a-zA-Z0-9_.-]+/);
+        if (atMatch && !author) author = atMatch[0];
+        const lines = text.split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('@') && s !== 'Поделиться' && !/^\d+$/.test(s));
+        if (lines.length && !caption) caption = lines[0];
+        node = node.parentElement;
+      }
+      const msg = [
+        'BeatSnap AI — сводка ролика',
+        author ? 'Автор: ' + author : '',
+        caption ? 'Описание: ' + caption : 'Короткий вертикальный видеоролик в ленте рекомендаций BeatSnap.'
+      ].filter(Boolean).join('\n\n');
+      alert(msg);
+    }
+
+    function openSoundSheet(col) {
+      let author = 'Автор BeatSnap';
+      let node = col.parentElement;
+      for (let i = 0; i < 5 && node; i++) {
+        const atMatch = (node.innerText || '').match(/@[a-zA-Z0-9_.-]+/);
+        if (atMatch) { author = atMatch[0]; break; }
+        node = node.parentElement;
+      }
+      if (typeof window.bsOpenSoundModal === 'function') {
+        window.bsOpenSoundModal(author);
+        return;
+      }
+      const existing = document.getElementById('bs-sound-sheet');
+      if (existing) existing.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'bs-sound-sheet';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:flex-end;justify-content:center;';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:480px;background:#121212;color:#fff;border-radius:20px 20px 0 0;padding:20px 18px 26px;font-family:inherit;border-top:1px solid #262626;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <span style="font-size:16px;font-weight:800;">Оригинальный звук</span>
+            <button id="bs-sound-close" style="background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:4px 8px;">✕</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+            <div class="bs-disc-ring" style="width:54px;height:54px;flex-shrink:0;">
+              <div class="bs-disc-core" style="width:20px;height:20px;"></div>
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Оригинальный звук — ${author}</div>
+              <div style="font-size:13px;color:#9ca3af;margin-top:3px;">${author}</div>
+            </div>
+          </div>
+          <button id="bs-use-sound-btn" style="width:100%;padding:12px;border-radius:12px;border:0;background:#0084ff;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">Использовать звук</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#bs-sound-close').onclick = () => overlay.remove();
+      overlay.querySelector('#bs-use-sound-btn').onclick = () => {
+        overlay.remove();
+        const plusBtn = document.querySelector('[onclick*="upload"], [onclick*="Create"], .plus-btn');
+        if (plusBtn) plusBtn.click();
+      };
+    }
+
+    function enhanceColumn(col) {
+      if (col.dataset.bsEnhanced === '1') return;
+      const shareEl = findShareButton(col);
+      if (!shareEl) return;
+
+      col.dataset.bsEnhanced = '1';
+      col.style.display = 'flex';
+      col.style.flexDirection = 'column';
+      col.style.alignItems = 'center';
+
+      const postId = getPostIdForColumn(col);
+      const savedSet = getSavedSet();
+      const isSaved = savedSet.has(postId);
+
+      // 1. Значок AI строго НАД самой верхней аватаркой в колонке
+      const aiBtn = document.createElement('div');
+      aiBtn.className = 'bs-native-ai';
+      aiBtn.title = 'BeatSnap AI';
+      aiBtn.innerHTML = `
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="9" cy="10.5" r="1" fill="#ffffff"></circle>
+          <circle cx="15" cy="10.5" r="1" fill="#ffffff"></circle>
+          <path d="M9 14.5c1 1.2 5 1.2 6 0"></path>
+        </svg>
+      `;
+      aiBtn.onclick = (e) => {
+        e.stopPropagation();
+        openAiSummary(col);
+      };
+      col.insertBefore(aiBtn, col.firstChild);
+
+      // 2. Кнопка «Сохранить» строго НАД кнопкой «Поделиться» (под комментариями)
+      const saveBtn = document.createElement('div');
+      saveBtn.className = 'bs-native-save' + (isSaved ? ' saved' : '');
+      saveBtn.title = 'Сохранить';
+      saveBtn.innerHTML = `
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="${isSaved ? '#facc15' : '#ffffff'}" stroke="${isSaved ? '#facc15' : '#ffffff'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span class="bs-native-count">${isSaved ? '1' : '0'}</span>
+      `;
+      saveBtn.onclick = (e) => {
+        e.stopPropagation();
+        const set = getSavedSet();
+        const countSpan = saveBtn.querySelector('.bs-native-count');
+        if (set.has(postId)) {
+          set.delete(postId);
+          saveBtn.classList.remove('saved');
+          const svg = saveBtn.querySelector('svg');
+          svg.setAttribute('fill', '#ffffff');
+          svg.setAttribute('stroke', '#ffffff');
+          countSpan.textContent = '0';
+        } else {
+          set.add(postId);
+          saveBtn.classList.add('saved');
+          const svg = saveBtn.querySelector('svg');
+          svg.setAttribute('fill', '#facc15');
+          svg.setAttribute('stroke', '#facc15');
+          countSpan.textContent = '1';
+        }
+        saveSet(set);
+      };
+      col.insertBefore(saveBtn, shareEl);
+
+      // 3. Крутящаяся пластинка строго ПОД кнопкой «Поделиться»
+      const discBtn = document.createElement('div');
+      discBtn.className = 'bs-native-disc';
+      discBtn.title = 'Оригинальный звук';
+      discBtn.innerHTML = `
+        <div class="bs-disc-ring">
+          <div class="bs-disc-core">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="#ffffff"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          </div>
+        </div>
+      `;
+      discBtn.onclick = (e) => {
+        e.stopPropagation();
+        openSoundSheet(col);
+      };
+      shareEl.insertAdjacentElement('afterend', discBtn);
+    }
+
+    function scan() {
+      const floatEl = document.getElementById('bs-tiktok-bar');
+      if (floatEl) floatEl.remove();
+      const cols = findActionColumns();
+      cols.forEach(enhanceColumn);
+    }
+
+    scan();
+    setInterval(scan, 600);
+    const obs = new MutationObserver(scan);
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 </body>
 </html>
