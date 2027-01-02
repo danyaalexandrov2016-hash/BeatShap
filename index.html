@@ -6012,6 +6012,248 @@ document.addEventListener('DOMContentLoaded',init);
     setInterval(scanAllComments, 1000);
   })();
 </script>
- 
+ <style>
+  .bs-reply-thread {
+    margin-left: 34px;
+    padding-left: 10px;
+    border-left: 2px solid #f1f2f5;
+    margin-top: 6px;
+  }
+  .bs-reply-header {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #374151;
+    line-height: 1.3;
+  }
+  .bs-reply-arrow {
+    color: #9ca3af;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .bs-author-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #fe2c55;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.2px;
+  }
+  .bs-reply-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: #8a8b91;
+  }
+  .bs-reply-trigger {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bs-reply-trigger:hover {
+    color: #111;
+  }
+  .bs-reply-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .bs-reply-banner.active {
+    display: flex;
+  }
+  .bs-reply-cancel {
+    background: none;
+    border: 0;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+  }
+</style>
+
+<script>
+  (function upgradeTikTokCommentReplies() {
+    let replyTargetUser = null;
+
+    function getCurrentVideoAuthor() {
+      try {
+        if (typeof currentPostId !== 'undefined' && Array.isArray(posts)) {
+          const p = posts.find(x => String(x.id) === String(currentPostId));
+          if (p) return { id: p.authorId, username: (p.authorUsername || p.username || '').toLowerCase() };
+        }
+        const activeVid = document.querySelector('.video-slide.active, .post-item.active');
+        if (activeVid) {
+          const nameEl = activeVid.querySelector('.author-name, .video-author, [data-author]');
+          if (nameEl) return { id: null, username: nameEl.textContent.replace(/^@/, '').trim().toLowerCase() };
+        }
+      } catch (e) {}
+      return { id: null, username: '' };
+    }
+
+    function ensureBanner(modal) {
+      let banner = modal.querySelector('#bs-reply-banner');
+      if (!banner) {
+        const inputWrap = modal.querySelector('.comment-input-row, .sheet-footer, form') || modal.lastElementChild;
+        if (!inputWrap) return null;
+        banner = document.createElement('div');
+        banner.id = 'bs-reply-banner';
+        banner.className = 'bs-reply-banner';
+        banner.innerHTML = `
+          <span id="bs-reply-banner-text"></span>
+          <button type="button" class="bs-reply-cancel" id="bs-reply-cancel-btn" title="Отменить ответ">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+        inputWrap.parentNode.insertBefore(banner, inputWrap);
+        banner.querySelector('#bs-reply-cancel-btn').onclick = () => {
+          replyTargetUser = null;
+          banner.classList.remove('active');
+          const inp = modal.querySelector('input, textarea');
+          if (inp) inp.placeholder = 'Добавить коммента...';
+        };
+      }
+      return banner;
+    }
+
+    function setReplyTarget(modal, username) {
+      replyTargetUser = username.replace(/^@/, '').trim();
+      const banner = ensureBanner(modal);
+      if (banner) {
+        banner.querySelector('#bs-reply-banner-text').textContent = 'Ответ пользователю ' + replyTargetUser;
+        banner.classList.add('active');
+      }
+      const inp = modal.querySelector('input, textarea');
+      if (inp) {
+        inp.placeholder = 'Ответить ' + replyTargetUser + '...';
+        inp.focus();
+      }
+    }
+
+    function formatCommentsUI() {
+      const modal = document.getElementById('comments-modal') || document.querySelector('[id*="comment"].open, .comments-sheet.open');
+      if (!modal) return;
+
+      const authorInfo = getCurrentVideoAuthor();
+      const items = modal.querySelectorAll('.comment-item, [class*="comment-row"], [class*="comment-card"]');
+
+      items.forEach(item => {
+        if (item.dataset.bsFormatted === '1') return;
+
+        const userEl = item.querySelector('.comment-user, .comment-author, [class*="username"], strong, b');
+        const textEl = item.querySelector('.comment-text, .comment-body, p');
+        if (!userEl || !textEl) return;
+
+        const rawAuthor = userEl.textContent.replace(/^@/, '').trim();
+        const isVideoAuthor =
+          (authorInfo.username && rawAuthor.toLowerCase() === authorInfo.username) ||
+          (typeof userProfile !== 'undefined' && userProfile && authorInfo.id && String(userProfile.id) === String(authorInfo.id) && rawAuthor.toLowerCase() === String(userProfile.username || '').toLowerCase());
+
+        const rawText = textEl.textContent || '';
+        const replyMatch = rawText.match(/^\[reply:([^\]]+)\]\s*([\s\S]*)$/) || rawText.match(/^↳\s*@?([a-zA-Z0-9_.-]+):\s*([\s\S]*)$/);
+
+        if (replyMatch) {
+          const targetName = replyMatch[1].replace(/^@/, '').trim();
+          const cleanBody = replyMatch[2];
+
+          item.classList.add('bs-reply-thread');
+          userEl.innerHTML = `
+            <span class="bs-reply-header">
+              <span>${rawAuthor}</span>
+              ${isVideoAuthor ? '<span class="bs-author-badge">Автор</span>' : ''}
+              <span class="bs-reply-arrow">&#9654;</span>
+              <span>${targetName}</span>
+            </span>
+          `;
+          textEl.textContent = cleanBody;
+        } else if (isVideoAuthor) {
+          userEl.innerHTML = `
+            <span class="bs-reply-header">
+              <span>${rawAuthor}</span>
+              <span class="bs-author-badge">Автор</span>
+            </span>
+          `;
+        }
+
+        const timeEl = item.querySelector('.comment-time, .comment-date, small, time');
+        if (timeEl && !timeEl.parentElement.classList.contains('bs-reply-meta')) {
+          const metaWrap = document.createElement('div');
+          metaWrap.className = 'bs-reply-meta';
+          timeEl.parentNode.insertBefore(metaWrap, timeEl);
+          metaWrap.appendChild(timeEl);
+
+          const replyBtn = document.createElement('button');
+          replyBtn.type = 'button';
+          replyBtn.className = 'bs-reply-trigger';
+          replyBtn.textContent = 'Ответить';
+          replyBtn.onclick = (e) => {
+            e.stopPropagation();
+            setReplyTarget(modal, rawAuthor);
+          };
+          metaWrap.appendChild(replyBtn);
+        } else if (!timeEl && !item.querySelector('.bs-reply-trigger')) {
+          const metaWrap = document.createElement('div');
+          metaWrap.className = 'bs-reply-meta';
+          const replyBtn = document.createElement('button');
+          replyBtn.type = 'button';
+          replyBtn.className = 'bs-reply-trigger';
+          replyBtn.textContent = 'Ответить';
+          replyBtn.onclick = (e) => {
+            e.stopPropagation();
+            setReplyTarget(modal, rawAuthor);
+          };
+          metaWrap.appendChild(replyBtn);
+          textEl.after(metaWrap);
+        }
+
+        item.dataset.bsFormatted = '1';
+      });
+    }
+
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+      if (typeof url === 'string' && url.includes('/comments') && opts && opts.method && opts.method.toUpperCase() === 'POST' && opts.body && replyTargetUser) {
+        try {
+          const parsed = JSON.parse(opts.body);
+          const field = parsed.text !== undefined ? 'text' : (parsed.content !== undefined ? 'content' : (parsed.comment !== undefined ? 'comment' : null));
+          if (field && typeof parsed[field] === 'string' && !parsed[field].startsWith('[reply:')) {
+            parsed[field] = '[reply:' + replyTargetUser + '] ' + parsed[field];
+            opts.body = JSON.stringify(parsed);
+          }
+          replyTargetUser = null;
+          const banner = document.getElementById('bs-reply-banner');
+          if (banner) banner.classList.remove('active');
+        } catch (e) {}
+      }
+      const res = await origFetch.apply(this, arguments);
+      if (typeof url === 'string' && url.includes('/comments')) {
+        setTimeout(formatCommentsUI, 60);
+      }
+      return res;
+    };
+
+    const observer = new MutationObserver(() => formatCommentsUI());
+    observer.observe(document.body, { childList: true, subtree: true });
+    setInterval(formatCommentsUI, 500);
+  })();
+</script>
 </body>
 </html>
