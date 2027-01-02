@@ -10830,5 +10830,191 @@ document.addEventListener('DOMContentLoaded',init);
   setInterval(setupFileAttachmentUI, 600);
 })();
 </script>
+ <!-- BeatSnap Tako Exit & Re-open Ultimate Fix -->
+<style>
+  /* Гарантируем, что кнопка выхода всегда поверх всех слоёв и кликабельна */
+  #bs-tako-modal [data-tako-back],
+  #bs-tako-overlay [data-tako-back],
+  .bs-tako-back-btn,
+  .tako-back-btn,
+  #bs-tako-back {
+    position: relative !important;
+    z-index: 2147483647 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    touch-action: manipulation !important;
+  }
+
+  /* Когда окно Tako закрыто, оно не блокирует клики по ленте */
+  .bs-tako-force-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+  (function fixTakoExitToFeed() {
+    // 1. Функция поиска всех возможных контейнеров окна Tako
+    function getTakoContainers() {
+      const selectors = [
+        '#bs-tako-modal',
+        '#bs-tako-overlay',
+        '#bs-tako-screen',
+        '#tako-modal',
+        '.bs-tako-modal',
+        '.bs-tako-overlay',
+        '.bs-tako-wrap'
+      ];
+      const found = new Set();
+      selectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => found.add(el));
+      });
+      // На случай, если окно создано без стандартного ID, ищем по заголовку "BeatSnap Tako"
+      document.querySelectorAll('div, section').forEach(el => {
+        if (el.children.length > 0 && el.offsetHeight >= window.innerHeight * 0.7) {
+          const txt = el.textContent || '';
+          if (txt.includes('BeatSnap Tako') && (txt.includes('С чего начнем') || txt.includes('Спросите о чём угодно'))) {
+            // Берём самый внешний фиксированный контейнер этого окна
+            let curr = el;
+            while (curr && curr.parentElement && curr.parentElement !== document.body) {
+              const st = getComputedStyle(curr);
+              if (st.position === 'fixed' || Number(st.zIndex) >= 1000) {
+                found.add(curr);
+                break;
+              }
+              curr = curr.parentElement;
+            }
+            if (curr === document.body || getComputedStyle(el).position === 'fixed') {
+              found.add(el);
+            }
+          }
+        }
+      });
+      return Array.from(found);
+    }
+
+    // 2. Принудительное закрытие Tako и возврат к ленте видео
+    window.closeBeatSnapTakoNow = function(e) {
+      if (e) {
+        try {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        } catch (_) {}
+      }
+
+      const containers = getTakoContainers();
+      containers.forEach(box => {
+        box.classList.remove('open', 'active', 'show');
+        box.classList.add('bs-tako-force-hidden');
+        box.style.setProperty('display', 'none', 'important');
+      });
+
+      // Убираем фокус с поля ввода, чтобы закрыть клавиатуру на телефоне
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+
+      // Возвращаем главный экран ленты (Рекомендации), если он был скрыт
+      const homeScreen = document.getElementById('screen-home') || document.querySelector('.screen.home, #feed-screen');
+      if (homeScreen) {
+        homeScreen.style.display = '';
+        homeScreen.classList.add('active');
+      }
+      const navBar = document.querySelector('.bottom-nav, nav, #bottom-nav');
+      if (navBar) {
+        navBar.style.display = '';
+      }
+
+      // Возобновляем воспроизведение активного видео в ленте
+      const videos = Array.from(document.querySelectorAll('video'));
+      const visibleVideo = videos.find(v => {
+        const r = v.getBoundingClientRect();
+        return r.height > 150 && r.top >= -100 && r.top < window.innerHeight * 0.7;
+      });
+      if (visibleVideo && visibleVideo.paused) {
+        visibleVideo.play().catch(() => {});
+      }
+    };
+
+    // 3. При повторном нажатии на кнопку AI снимаем класс скрытия и открываем окно
+    function handleOpenAiClick(e) {
+      const target = e.target;
+      if (!target || !target.closest) return;
+      const aiBtn = target.closest('[data-bs-ai], .bs-ai-btn, .tako-open-btn, [title*="Tako"], [title*="AI"], [aria-label*="Tako"]');
+      if (aiBtn && !aiBtn.closest('#bs-tako-modal, #bs-tako-overlay, .bs-tako-modal')) {
+        setTimeout(() => {
+          getTakoContainers().forEach(box => {
+            box.classList.remove('bs-tako-force-hidden');
+            box.style.setProperty('display', 'flex', 'important');
+            box.classList.add('open');
+          });
+        }, 0);
+      }
+    }
+
+    // 4. Перехват нажатия на стрелку возврата в левом верхнем углу окна Tako
+    function handleTakoBackPointer(e) {
+      const target = e.target;
+      if (!target || !target.closest) return;
+
+      // Проверяем явные кнопки назад внутри Tako
+      const explicitBack = target.closest('#bs-tako-back, .bs-tako-back-btn, .tako-back-btn, [data-tako-back]');
+      if (explicitBack) {
+        window.closeBeatSnapTakoNow(e);
+        return;
+      }
+
+      // Проверяем нажатие в левый верхний угол (область стрелки 0..76px слева, 0..84px сверху), когда открыто окно Tako
+      const containers = getTakoContainers();
+      const anyOpen = containers.some(box => {
+        const st = getComputedStyle(box);
+        return st.display !== 'none' && st.visibility !== 'hidden' && !box.classList.contains('bs-tako-force-hidden');
+      });
+
+      if (anyOpen) {
+        const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        const activeBox = containers.find(box => getComputedStyle(box).display !== 'none');
+        const rect = activeBox ? activeBox.getBoundingClientRect() : { left: 0, top: 0 };
+
+        if (
+          typeof clientX === 'number' &&
+          typeof clientY === 'number' &&
+          clientX >= rect.left &&
+          clientX <= rect.left + 76 &&
+          clientY >= rect.top &&
+          clientY <= rect.top + 84
+        ) {
+          window.closeBeatSnapTakoNow(e);
+        }
+      }
+    }
+
+    // Вешаем перехватчики на фазе захвата (capture = true), чтобы срабатывать раньше любых других скриптов
+    document.addEventListener('touchstart', handleTakoBackPointer, { capture: true, passive: false });
+    document.addEventListener('pointerdown', handleTakoBackPointer, { capture: true });
+    document.addEventListener('click', handleTakoBackPointer, { capture: true });
+    document.addEventListener('click', handleOpenAiClick, { capture: true });
+
+    // Закрытие по клавише Escape на компьютере
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const containers = getTakoContainers();
+        const anyOpen = containers.some(box => getComputedStyle(box).display !== 'none' && !box.classList.contains('bs-tako-force-hidden'));
+        if (anyOpen) {
+          window.closeBeatSnapTakoNow(e);
+        }
+      }
+    }, true);
+  })();
+</script>
 </body>
 </html>
