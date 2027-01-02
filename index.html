@@ -7006,6 +7006,149 @@ document.addEventListener('DOMContentLoaded',init);
     setTimeout(injectSpinningDiscs, 800);
   })();
 </script>
+<style>
+  #screen-user-profile,
+  #screen-user-profile .page-scroll,
+  #user-profile-container,
+  .up-wrap {
+    background: #000000 !important;
+    color: #ffffff !important;
+  }
+  .up-banner,
+  #screen-user-profile .tt-banner {
+    background: #000000 !important;
+    background-image: none !important;
+    background-color: #000000 !important;
+    border-bottom: 1px solid #1c1c1e !important;
+  }
+  .up-banner[data-has-banner="1"],
+  #screen-user-profile .tt-banner[data-has-banner="1"] {
+    background-size: cover !important;
+    background-position: center !important;
+  }
+  .up-follow-btn,
+  #screen-user-profile .primary-btn {
+    width: auto !important;
+    min-width: 148px !important;
+    max-width: 220px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 10px 24px !important;
+    border-radius: 10px !important;
+    background: #0095f6 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    margin: 8px 0 12px !important;
+  }
+  .up-follow-btn.following {
+    background: #262626 !important;
+    color: #ffffff !important;
+  }
+  .up-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 2px !important;
+    background: #000000 !important;
+  }
+  @media (min-width: 720px) {
+    #user-profile-container {
+      max-width: 920px !important;
+      margin: 0 auto !important;
+    }
+    .up-grid {
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 8px !important;
+      padding: 12px 16px !important;
+    }
+  }
+  .up-card {
+    aspect-ratio: 3 / 4 !important;
+    background: #121212 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    cursor: pointer !important;
+  }
+  .up-card video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    pointer-events: none !important;
+  }
+  .up-card-views {
+    position: absolute !important;
+    left: 8px !important;
+    bottom: 6px !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+</style>
 
+<script>
+  (function fixBlueBannerEverywhere() {
+    function getPublicMeta(uid, uname) {
+      try {
+        const dir = JSON.parse(localStorage.getItem('beatsnap_public_profiles_v1') || '{}');
+        return dir[String(uid)] || dir[String(uname || '').toLowerCase()] || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function applyDarkUserProfileFix() {
+      const root = document.getElementById('screen-user-profile');
+      if (!root) return;
+      root.style.setProperty('background', '#000000', 'important');
+
+      const handleEl = root.querySelector('.up-handle, .tt-handle');
+      const uname = handleEl ? handleEl.textContent.replace(/^@/, '').trim() : '';
+      const userObj = (typeof posts !== 'undefined' ? posts : []).find(
+        p => String(p.authorUsername || '').toLowerCase() === uname.toLowerCase()
+      );
+      const meta = getPublicMeta(userObj ? userObj.authorId : '', uname);
+
+      root.querySelectorAll('.up-banner, .tt-banner').forEach(bn => {
+        if (meta && meta.bannerUrl) {
+          bn.setAttribute('data-has-banner', '1');
+          bn.style.setProperty('background-image', 'url("' + meta.bannerUrl + '")', 'important');
+        } else {
+          bn.removeAttribute('data-has-banner');
+          bn.style.setProperty('background', '#000000', 'important');
+          bn.style.setProperty('background-image', 'none', 'important');
+        }
+      });
+
+      root.querySelectorAll('img').forEach(img => {
+        if (img.closest('.up-card')) {
+          const card = img.closest('.up-card');
+          const clickAttr = card.getAttribute('onclick') || '';
+          const m = clickAttr.match(/(\d+)/);
+          const pid = m ? Number(m[1]) : 0;
+          const post = (typeof posts !== 'undefined' ? posts : []).find(x => Number(x.id) === pid);
+          if (post && post.videoUrl) {
+            const v = document.createElement('video');
+            v.src = post.videoUrl + '#t=0.1';
+            v.muted = true;
+            v.playsInline = true;
+            v.preload = 'metadata';
+            img.replaceWith(v);
+          }
+        }
+      });
+    }
+
+    const target = document.getElementById('user-profile-container') || document.body;
+    const obs = new MutationObserver(() => applyDarkUserProfileFix());
+    obs.observe(target, { childList: true, subtree: true });
+    setInterval(applyDarkUserProfileFix, 600);
+  })();
+</script>
 </body>
 </html>
