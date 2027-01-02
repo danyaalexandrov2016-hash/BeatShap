@@ -6255,5 +6255,757 @@ document.addEventListener('DOMContentLoaded',init);
     setInterval(formatCommentsUI, 500);
   })();
 </script>
+ <style>
+  /* Абсолютно чёрная тема для чужих профилей, своего профиля и экрана звука */
+  #screen-profile .page-scroll,
+  #screen-user-profile .page-scroll,
+  .tt-dark-prof {
+    background: #000000 !important;
+    color: #ffffff !important;
+  }
+  .tt-dark-wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    background: #000000;
+    color: #ffffff;
+    min-height: 100%;
+    padding-bottom: 32px;
+  }
+  .tt-dark-banner {
+    height: 155px;
+    background-color: #000000;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-bottom: 1px solid #161616;
+  }
+  .tt-dark-top-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(0, 0, 0, 0.55);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .tt-dark-head {
+    padding: 0 18px 14px;
+    position: relative;
+  }
+  .tt-dark-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .tt-dark-names {
+    padding-top: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .tt-dark-display {
+    font-size: 23px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+  .tt-dark-handle {
+    font-size: 14px;
+    color: #9ca3af;
+    margin-top: 4px;
+  }
+  .tt-dark-av-box {
+    position: relative;
+    margin-top: -46px;
+    flex-shrink: 0;
+  }
+  .tt-dark-av {
+    width: 94px;
+    height: 94px;
+    border-radius: 50%;
+    border: 3px solid #000000;
+    box-shadow: 0 0 0 2px #262626;
+    object-fit: cover;
+    background: #141414;
+    color: #ffffff;
+    font-size: 34px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-dark-stats {
+    display: flex;
+    gap: 28px;
+    margin: 14px 0 12px;
+  }
+  .tt-dark-stat strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .tt-dark-stat span {
+    font-size: 12px;
+    color: #9ca3af;
+  }
+  .tt-dark-bio {
+    font-size: 14px;
+    line-height: 1.42;
+    color: #e5e7eb;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+  .tt-dark-sub-btn {
+    width: 100%;
+    max-width: 280px;
+    padding: 11px 18px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    background: #fe2c55;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+  .tt-dark-sub-btn.subscribed {
+    background: #1f1f1f;
+    color: #ffffff;
+    border: 1px solid #333333;
+  }
+  .tt-dark-tabs {
+    display: flex;
+    border-top: 1px solid #1c1c1c;
+    border-bottom: 1px solid #1c1c1c;
+    margin-top: 6px;
+  }
+  .tt-dark-tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #737373;
+    cursor: pointer;
+    position: relative;
+  }
+  .tt-dark-tab.active {
+    color: #ffffff;
+  }
+  .tt-dark-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 25%;
+    right: 25%;
+    height: 2.5px;
+    background: #ffffff;
+    border-radius: 2px;
+  }
+  .tt-dark-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    padding-top: 2px;
+  }
+  @media (min-width: 680px) {
+    .tt-dark-banner { height: 195px; border-radius: 0 0 18px 18px; }
+    .tt-dark-av { width: 112px; height: 112px; }
+    .tt-dark-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 18px; }
+    .tt-dark-card { border-radius: 10px; }
+  }
+  .tt-dark-card {
+    aspect-ratio: 3 / 4;
+    background: #0d0d0d;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .tt-dark-card video,
+  .tt-dark-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #0d0d0d;
+  }
+  .tt-dark-views {
+    position: absolute;
+    left: 8px;
+    bottom: 7px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Крутящаяся пластинка звука под кнопкой "Поделиться" */
+  @keyframes ttDiscSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .tt-disc-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #222 0%, #090909 58%, #2a2a2a 60%, #111 100%);
+    border: 2px solid #2b2b2b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-top: 10px;
+    animation: ttDiscSpin 5.5s linear infinite;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.8);
+    position: relative;
+    overflow: hidden;
+  }
+  .tt-disc-btn img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid #000;
+  }
+  .tt-disc-core {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fe2c55;
+    border: 3px solid #000;
+  }
+
+  /* Экран звука (как на 4-м скриншоте, но в чёрной теме для телефона и ПК) */
+  .tt-sound-modal {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    color: #ffffff;
+    z-index: 9990;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .tt-sound-modal.open {
+    display: flex;
+  }
+  .tt-sound-inner {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px 16px 90px;
+  }
+  .tt-sound-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .tt-sound-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 10px 0 18px;
+  }
+  .tt-sound-cover {
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    background: #141414;
+    border: 2px solid #262626;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .tt-sound-cover img,
+  .tt-sound-cover video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tt-sound-play-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-sound-title {
+    font-size: 21px;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  .tt-sound-author {
+    font-size: 13px;
+    color: #9ca3af;
+    margin-bottom: 14px;
+  }
+  .tt-sound-save {
+    background: #171717;
+    color: #ffffff;
+    border: 1px solid #2a2a2a;
+    border-radius: 10px;
+    padding: 10px 26px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tt-sound-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.92);
+    border-top: 1px solid #1a1a1a;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 9995;
+  }
+  .tt-sound-use-btn {
+    background: #0095f6;
+    color: #ffffff;
+    border: 0;
+    border-radius: 24px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>
+
+<div class="tt-sound-modal" id="tt-sound-screen">
+  <div class="tt-sound-inner" id="tt-sound-content"></div>
+  <div class="tt-sound-bottom-bar">
+    <button class="tt-sound-use-btn" onclick="ttUseCurrentSound()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+      Использовать звук
+    </button>
+  </div>
+</div>
+
+<script>
+  (function beatSnapCoreFixV6() {
+    const ICONS = {
+      back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>',
+      grid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      heart: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+      play: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      bookmark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+      share: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>'
+    };
+
+    /* 1. ВЕЧНОЕ СОХРАНЕНИЕ ВХОДА (Data Store / IndexedDB + localStorage) БЕЗ МИГАНИЯ ЭКРАНА ВХОДА */
+    const DB_NAME = 'BeatSnapAuthStore';
+    const STORE_NAME = 'session';
+    let manualLogout = false;
+
+    function idbPut(key, val) {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(val, key);
+        };
+      } catch {}
+    }
+
+    function idbGet(key) {
+      return new Promise(resolve => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+          req.onsuccess = () => {
+            const tx = req.result.transaction(STORE_NAME, 'readonly');
+            const g = tx.objectStore(STORE_NAME).get(key);
+            g.onsuccess = () => resolve(g.result || null);
+            g.onerror = () => resolve(null);
+          };
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    // Мгновенно восстанавливаем сессию ещё до отрисовки экрана входа
+    (function instantRestoreAuth() {
+      const savedToken = localStorage.getItem('beatsnap_token');
+      const savedUser = localStorage.getItem('beatsnap_cached_user');
+      if (savedToken && savedUser) {
+        try {
+          window.userProfile = JSON.parse(savedUser);
+          const authModal = document.getElementById('auth-modal') || document.getElementById('screen-auth');
+          if (authModal) authModal.classList.remove('open');
+        } catch {}
+      }
+      idbGet('auth_backup').then(backup => {
+        if (backup && backup.token && !localStorage.getItem('beatsnap_token')) {
+          localStorage.setItem('beatsnap_token', backup.token);
+          if (backup.user) {
+            localStorage.setItem('beatsnap_cached_user', JSON.stringify(backup.user));
+            window.userProfile = backup.user;
+          }
+        }
+      });
+    })();
+
+    const origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k, v) {
+      origSetItem.apply(this, arguments);
+      if (k === 'beatsnap_token' && v) {
+        idbPut('auth_backup', { token: v, user: window.userProfile || null });
+      }
+    };
+
+    const origRemoveItem = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function(k) {
+      if ((k === 'beatsnap_token' || k === 'beatsnap_expires') && !manualLogout) {
+        return; // Никогда не стираем сессию автоматически, пока пользователь сам не нажал "Выйти"
+      }
+      return origRemoveItem.apply(this, arguments);
+    };
+
+    if (typeof window.logoutProfile === 'function') {
+      const origLogout = window.logoutProfile;
+      window.logoutProfile = function() {
+        manualLogout = true;
+        localStorage.removeItem('beatsnap_cached_user');
+        idbPut('auth_backup', null);
+        origLogout.apply(this, arguments);
+        setTimeout(() => { manualLogout = false; }, 1000);
+      };
+    }
+
+    // Перехватываем ответы /api/me и /api/login, чтобы сохранять профиль в Data Store
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+      const res = await origFetch.apply(this, arguments);
+      if (typeof url === 'string' && (url.includes('/api/me') || url.includes('/api/login') || url.includes('/api/register'))) {
+        try {
+          const clone = res.clone();
+          const data = await clone.json();
+          const u = data && (data.user || (data.id && data.username ? data : null));
+          if (u && u.id) {
+            localStorage.setItem('beatsnap_cached_user', JSON.stringify(u));
+            const tok = data.token || localStorage.getItem('beatsnap_token');
+            if (tok) idbPut('auth_backup', { token: tok, user: u });
+            savePublicMeta(u.id, {
+              displayName: u.displayName || u.username,
+              avatarUrl: u.avatarUrl || '',
+              bannerUrl: u.bannerUrl || '',
+              bio: u.bio || ''
+            });
+          }
+        } catch {}
+      }
+      return res;
+    };
+
+    /* 2. КАСТОМИЗАЦИЯ ЧУЖИХ И СВОИХ ПРОФИЛЕЙ (ЧЁРНАЯ ТЕМА, БАННЕР, БЕЗ КНОПОК РЕДАКТИРОВАНИЯ У ЧУЖИХ) */
+    function getPublicCatalog() {
+      try { return JSON.parse(localStorage.getItem('beatsnap_public_profiles') || '{}'); } catch { return {}; }
+    }
+    function savePublicMeta(userId, meta) {
+      if (!userId) return;
+      const cat = getPublicCatalog();
+      cat[String(userId)] = { ...(cat[String(userId)] || {}), ...meta };
+      localStorage.setItem('beatsnap_public_profiles', JSON.stringify(cat));
+    }
+    function getUserMeta(userObj) {
+      if (!userObj) return {};
+      const cat = getPublicCatalog()[String(userObj.id)] || {};
+      const ownEx = (window.userProfile && String(window.userProfile.id) === String(userObj.id))
+        ? (() => { try { return JSON.parse(localStorage.getItem('beatsnap_prof_extra_' + userObj.id) || '{}'); } catch { return {}; } })()
+        : {};
+      return {
+        displayName: ownEx.displayName || userObj.displayName || cat.displayName || userObj.username,
+        avatarUrl: ownEx.avatarUrl || userObj.avatarUrl || cat.avatarUrl || '',
+        bannerUrl: ownEx.bannerUrl || userObj.bannerUrl || cat.bannerUrl || '',
+        bio: ownEx.bio || userObj.bio || cat.bio || ''
+      };
+    }
+
+    let otherTab = 'posts';
+
+    function renderOtherUserDark(targetUser, container) {
+      if (!targetUser || !container) return;
+      const meta = getUserMeta(targetUser);
+      const uid = targetUser.id;
+      const allPosts = Array.isArray(window.posts) ? window.posts : [];
+      const userPosts = allPosts.filter(p => String(p.authorId) === String(uid));
+      const totalLikes = userPosts.reduce((s, p) => s + (Number(p.likes) || 0), 0);
+      const followers = Number(targetUser.followers ?? targetUser.followersCount ?? 0);
+      const following = Number(targetUser.following ?? targetUser.followingCount ?? 0);
+      const isSub = Boolean(targetUser.isFollowing || targetUser.subscribed);
+
+      // Если баннер не установлен — строго чёрный (#000000), никакого синего/голубого!
+      const bannerStyle = meta.bannerUrl
+        ? `background-image:url('${esc(meta.bannerUrl)}');background-color:#000000;`
+        : `background:#000000;`;
+
+      const cardsHtml = userPosts.length
+        ? userPosts.map(p => `
+            <div class="tt-dark-card" onclick="openSearchPost(${p.id})">
+              <video src="${esc(p.videoUrl)}#t=0.1" muted playsinline preload="metadata"></video>
+              <div class="tt-dark-views">${ICONS.play} ${typeof metric === 'function' ? metric(p.views || p.likes || 0) : (p.likes || 0)}</div>
+            </div>`).join('')
+        : `<div style="grid-column:1/-1;text-align:center;color:#737373;padding:44px 16px;font-size:14px;">У пользователя пока нет публикаций</div>`;
+
+      // Строго БЕЗ кнопки редактирования баннера, БЕЗ настроек и БЕЗ лишних меню
+      container.innerHTML = `
+        <div class="tt-dark-wrap">
+          <div class="tt-dark-banner" style="${bannerStyle}">
+            <button class="tt-dark-top-btn" onclick="if(typeof goBack==='function'){goBack()}else{switchTab('feed')}" title="Назад">${ICONS.back}</button>
+          </div>
+          <div class="tt-dark-head">
+            <div class="tt-dark-top-row">
+              <div class="tt-dark-names">
+                <div class="tt-dark-display">${esc(meta.displayName)}</div>
+                <div class="tt-dark-handle">@${esc(targetUser.username)}</div>
+              </div>
+              <div class="tt-dark-av-box">
+                ${meta.avatarUrl
+                  ? `<img class="tt-dark-av" src="${esc(meta.avatarUrl)}">`
+                  : `<div class="tt-dark-av">${esc((targetUser.username || 'U')[0].toUpperCase())}</div>`}
+              </div>
+            </div>
+
+            <div class="tt-dark-stats">
+              <div class="tt-dark-stat"><strong>${typeof metric === 'function' ? metric(following) : following}</strong><span>Подписки</span></div>
+              <div class="tt-dark-stat"><strong>${typeof metric === 'function' ? metric(followers) : followers}</strong><span>Подписчики</span></div>
+              <div class="tt-dark-stat"><strong>${typeof metric === 'function' ? metric(totalLikes) : totalLikes}</strong><span>Лайки</span></div>
+            </div>
+
+            ${meta.bio ? `<div class="tt-dark-bio">${esc(meta.bio)}</div>` : ''}
+
+            <button class="tt-dark-sub-btn ${isSub ? 'subscribed' : ''}" onclick="if(typeof toggleFollow==='function')toggleFollow(${uid})">
+              ${isSub ? 'Вы подписаны' : 'Подписаться'}
+            </button>
+          </div>
+
+          <div class="tt-dark-tabs">
+            <div class="tt-dark-tab active">${ICONS.grid} Публикации (${userPosts.length})</div>
+          </div>
+
+          <div class="tt-dark-grid">${cardsHtml}</div>
+        </div>
+      `;
+    }
+
+    // Перехватываем открытие чужого профиля при клике на аватарку автора в ленте
+    ['openUserProfile', 'viewUserProfile', 'showUserProfile', 'openAuthorProfile'].forEach(fnName => {
+      const origFn = window[fnName];
+      window[fnName] = async function(userOrId) {
+        if (typeof origFn === 'function') {
+          try { await origFn.apply(this, arguments); } catch {}
+        }
+        const uid = typeof userOrId === 'object' ? userOrId.id : userOrId;
+        if (window.userProfile && String(uid) === String(window.userProfile.id)) {
+          if (typeof switchTab === 'function') switchTab('profile');
+          return;
+        }
+        const allPosts = Array.isArray(window.posts) ? window.posts : [];
+        const samplePost = allPosts.find(p => String(p.authorId) === String(uid));
+        let targetUser = typeof userOrId === 'object' ? userOrId : {
+          id: uid,
+          username: samplePost ? samplePost.authorUsername : 'user',
+          avatarUrl: samplePost ? samplePost.authorAvatar : ''
+        };
+        try {
+          if (typeof api === 'function') {
+            const fresh = await api('/users/' + uid);
+            if (fresh && fresh.id) targetUser = { ...targetUser, ...fresh };
+          }
+        } catch {}
+
+        const otherScreen = document.getElementById('screen-user-profile') || document.getElementById('user-profile-modal');
+        const otherContainer = document.getElementById('user-profile-container') || document.getElementById('other-profile-container') || otherScreen;
+        if (otherScreen) otherScreen.classList.add('active', 'open');
+        if (otherContainer) renderOtherUserDark(targetUser, otherContainer);
+      };
+    });
+
+    // Наблюдатель за DOM: если открылся чужой профиль со старым синим баннером — мгновенно заменяем на чёрную тему
+    const profObserver = new MutationObserver(() => {
+      const otherContainer = document.getElementById('user-profile-container') || document.getElementById('other-profile-container');
+      if (otherContainer && otherContainer.innerHTML.includes('Подписаться') && !otherContainer.querySelector('.tt-dark-wrap')) {
+        const handleEl = otherContainer.querySelector('[class*="handle"], [class*="username"], h2, h3');
+        const uname = handleEl ? handleEl.textContent.replace('@', '').trim() : '';
+        const allPosts = Array.isArray(window.posts) ? window.posts : [];
+        const p = allPosts.find(x => x.authorUsername === uname);
+        if (p) {
+          renderOtherUserDark({ id: p.authorId, username: p.authorUsername, avatarUrl: p.authorAvatar }, otherContainer);
+        }
+      }
+      injectSpinningDiscs();
+    });
+    profObserver.observe(document.body, { childList: true, subtree: true });
+
+    /* 3. КРУТЯЩАЯСЯ ПЛАСТИНКА ПОД КНОПКОЙ "ПОДЕЛИТЬСЯ" И АВТООПРЕДЕЛЕНИЕ ТРЕКА */
+    let currentSoundPost = null;
+    let soundPreviewAudio = null;
+
+    function detectTrackInfo(post) {
+      const raw = String(post.soundName || post.musicTitle || post.caption || post.description || '').trim();
+      // Ищем паттерн "Исполнитель - Название" в описании или тегах
+      const match = raw.match(/([A-Za-zА-Яа-яЁё0-9_.\s]{2,32})\s[-—–]\s([A-Za-zА-Яа-яЁё0-9_.\s]{2,40})/);
+      if (match) {
+        return {
+          author: match[1].trim(),
+          title: match[2].trim(),
+          key: (match[1] + '_' + match[2]).toLowerCase().replace(/\s+/g, '')
+        };
+      }
+      const cleanTitle = raw.replace(/#\S+/g, '').trim();
+      return {
+        author: post.authorUsername || 'BeatSnap Creator',
+        title: cleanTitle ? cleanTitle.slice(0, 34) : ('Оригинальный звук — ' + (post.authorUsername || 'user')),
+        key: 'orig_' + (post.soundId || post.authorId || post.id)
+      };
+    }
+
+    function injectSpinningDiscs() {
+      const allPosts = Array.isArray(window.posts) ? window.posts : [];
+      document.querySelectorAll('.video-slide, .post-slide, [data-post-id]').forEach(slide => {
+        if (slide.querySelector('.tt-disc-btn')) return;
+        const pid = slide.getAttribute('data-post-id') || slide.id?.replace(/\D+/g, '');
+        const post = allPosts.find(p => String(p.id) === String(pid)) || allPosts[0];
+        if (!post) return;
+
+        // Ищем правую панель кнопок (где лайк, комменты и "Поделиться")
+        const actionsCol = slide.querySelector('.actions, .side-actions, .right-actions') ||
+          Array.from(slide.querySelectorAll('div')).find(d => d.textContent.includes('Поделиться') && d.children.length >= 3);
+        if (!actionsCol) return;
+
+        const disc = document.createElement('div');
+        disc.className = 'tt-disc-btn';
+        disc.title = 'Открыть звук';
+        disc.innerHTML = post.authorAvatar
+          ? `<img src="${esc(post.authorAvatar)}">`
+          : `<div class="tt-disc-core"></div>`;
+        disc.onclick = (e) => {
+          e.stopPropagation();
+          openSoundPage(post);
+        };
+        actionsCol.appendChild(disc);
+      });
+    }
+
+    window.openSoundPage = function(post) {
+      currentSoundPost = post;
+      const info = detectTrackInfo(post);
+      const allPosts = Array.isArray(window.posts) ? window.posts : [];
+      // Находим все видео, снятые под этот же трек или звук автора
+      const related = allPosts.filter(p => {
+        const pInfo = detectTrackInfo(p);
+        return pInfo.key === info.key || String(p.authorId) === String(post.authorId);
+      });
+
+      const gridHtml = related.map(p => `
+        <div class="tt-dark-card" onclick="closeSoundPage();if(typeof openSearchPost==='function')openSearchPost(${p.id})">
+          <video src="${esc(p.videoUrl)}#t=0.1" muted playsinline preload="metadata"></video>
+          <div class="tt-dark-views">${ICONS.play} ${typeof metric === 'function' ? metric(p.views || p.likes || 0) : (p.likes || 0)}</div>
+        </div>
+      `).join('');
+
+      const content = document.getElementById('tt-sound-content');
+      content.innerHTML = `
+        <div class="tt-sound-top">
+          <button class="tt-dark-top-btn" onclick="closeSoundPage()">${ICONS.back}</button>
+          <button class="tt-dark-top-btn" onclick="navigator.clipboard?.writeText(location.href);alert('Ссылка на звук скопирована')">${ICONS.share}</button>
+        </div>
+
+        <div class="tt-sound-hero">
+          <div class="tt-sound-cover" onclick="toggleSoundPreview()">
+            ${post.authorAvatar
+              ? `<img src="${esc(post.authorAvatar)}">`
+              : `<video src="${esc(post.videoUrl)}#t=0.1" muted playsinline preload="metadata"></video>`}
+            <div class="tt-sound-play-overlay" id="tt-sound-play-icon">${ICONS.play}</div>
+          </div>
+
+          <div class="tt-sound-title">${esc(info.title)}</div>
+          <div class="tt-sound-author">Исполнитель: ${esc(info.author)} · ${related.length} публикаций</div>
+
+          <button class="tt-sound-save" id="tt-sound-save-btn" onclick="this.textContent='Сохранено в избранное'">
+            ${ICONS.bookmark} Сохранить
+          </button>
+        </div>
+
+        <div class="tt-dark-grid">${gridHtml}</div>
+      `;
+
+      document.getElementById('tt-sound-screen').classList.add('open');
+    };
+
+    window.toggleSoundPreview = function() {
+      if (!currentSoundPost) return;
+      if (soundPreviewAudio && !soundPreviewAudio.paused) {
+        soundPreviewAudio.pause();
+        return;
+      }
+      if (!soundPreviewAudio) {
+        soundPreviewAudio = document.createElement('video');
+        soundPreviewAudio.style.display = 'none';
+        document.body.appendChild(soundPreviewAudio);
+      }
+      soundPreviewAudio.src = currentSoundPost.videoUrl;
+      soundPreviewAudio.play().catch(() => {});
+    };
+
+    window.closeSoundPage = function() {
+      if (soundPreviewAudio) {
+        soundPreviewAudio.pause();
+        soundPreviewAudio.src = '';
+      }
+      document.getElementById('tt-sound-screen')?.classList.remove('open');
+    };
+
+    window.ttUseCurrentSound = function() {
+      const info = currentSoundPost ? detectTrackInfo(currentSoundPost) : null;
+      closeSoundPage();
+      const plusBtn = document.querySelector('[onclick*="openCreate"], .nav-plus, #btn-create');
+      if (plusBtn) plusBtn.click();
+      setTimeout(() => {
+        const descInput = document.querySelector('#create-caption, #post-caption, textarea[placeholder*="описан" i]');
+        if (descInput && info) {
+          descInput.value = `${info.author} - ${info.title} `;
+        }
+      }, 300);
+    };
+
+    setTimeout(injectSpinningDiscs, 800);
+  })();
+</script>
+
 </body>
 </html>
