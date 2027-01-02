@@ -9240,5 +9240,462 @@ document.addEventListener('DOMContentLoaded',init);
     }
   })();
 </script>
+ <style>
+  #bs-tako-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    background: #ffffff;
+    color: #111827;
+    display: none;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #bs-tako-modal.open {
+    display: flex;
+  }
+  .bs-tako-inner {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+  }
+  .bs-tako-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  .bs-tako-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bs-tako-back {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 0;
+    background: #f3f4f6;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .bs-tako-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00c6ff 0%, #0072ff 50%, #ff2a85 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+  .bs-tako-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+  }
+  .bs-tako-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f3f4f6;
+    padding: 4px 8px;
+    border-radius: 20px;
+  }
+  .bs-tako-icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .bs-tako-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bs-tako-welcome {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bs-tako-welcome-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+  .bs-tako-prompt-card {
+    background: #f3f4f6;
+    border: 0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111827;
+    cursor: pointer;
+  }
+  .bs-tako-prompt-card:hover {
+    background: #e5e7eb;
+  }
+  .bs-tako-msg {
+    max-width: 85%;
+    padding: 12px 15px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .bs-tako-msg.user {
+    align-self: flex-end;
+    background: #0084ff;
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+  }
+  .bs-tako-msg.ai {
+    align-self: flex-start;
+    background: #f3f4f6;
+    color: #111827;
+    border-bottom-left-radius: 4px;
+  }
+  .bs-tako-msg.ai pre {
+    background: #111827;
+    color: #f9fafb;
+    padding: 10px 12px;
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 13px;
+    margin: 8px 0 0;
+  }
+  .bs-tako-footer {
+    padding: 10px 14px 14px;
+    background: #ffffff;
+    border-top: 1px solid #f1f5f9;
+    flex-shrink: 0;
+  }
+  .bs-tako-input-box {
+    background: #f3f4f6;
+    border-radius: 22px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bs-tako-textarea {
+    width: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #111827;
+    font-size: 15px;
+    resize: none;
+    max-height: 110px;
+    font-family: inherit;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
+  .bs-tako-input-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bs-tako-send-btn {
+    background: #0084ff;
+    color: #ffffff;
+    border: 0;
+    border-radius: 16px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bs-tako-send-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>
+
+<script>
+  (function upgradeBeatSnapTako() {
+    const oldModal = document.getElementById('bs-tako-modal');
+    if (oldModal) oldModal.remove();
+
+    const SVG = {
+      back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+      bot: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="6" width="18" height="13" rx="4"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><line x1="12" y1="2" x2="12" y2="6"/></svg>',
+      wand: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/></svg>',
+      clear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+      arrow: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+      send: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'
+    };
+
+    const modal = document.createElement('div');
+    modal.id = 'bs-tako-modal';
+    modal.innerHTML = `
+      <div class="bs-tako-inner">
+        <div class="bs-tako-header">
+          <div class="bs-tako-left">
+            <button class="bs-tako-back" id="bs-tako-close" title="Назад">${SVG.back}</button>
+            <div class="bs-tako-logo">${SVG.bot}</div>
+            <div class="bs-tako-title">BeatSnap Tako</div>
+          </div>
+          <div class="bs-tako-actions">
+            <button class="bs-tako-icon-btn" id="bs-tako-idea" title="Случайная идея">${SVG.wand}</button>
+            <button class="bs-tako-icon-btn" id="bs-tako-reset" title="Новый чат">${SVG.clear}</button>
+          </div>
+        </div>
+        <div class="bs-tako-body" id="bs-tako-messages"></div>
+        <div class="bs-tako-footer">
+          <div class="bs-tako-input-box">
+            <textarea class="bs-tako-textarea" id="bs-tako-input" rows="1" lang="ru" placeholder="Спросите о чём угодно"></textarea>
+            <div class="bs-tako-input-tools">
+              <span style="font-size:12px;color:#6b7280;font-weight:600;">BeatSnap AI</span>
+              <button class="bs-tako-send-btn" id="bs-tako-send">Отправить ${SVG.send}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    let history = [
+      {
+        role: 'system',
+        content: 'Ты BeatSnap Tako — дружелюбный и умный ИИ-помощник внутри платформы коротких видео BeatSnap. Отвечай на русском языке кратко, понятно и по делу. Умей писать простой код на Python, помогать с идеями для видео, решать примеры и запоминать имя и возраст собеседника в диалоге. Не используй смайлики.'
+      }
+    ];
+    let userMemory = { name: '', age: '' };
+
+    const msgBox = document.getElementById('bs-tako-messages');
+    const inputEl = document.getElementById('bs-tako-input');
+    const sendBtn = document.getElementById('bs-tako-send');
+
+    const STARTERS = [
+      'Напиши простой калькулятор на Python',
+      'Придумай 5 крутых идей для видео в BeatSnap',
+      'Привет! Как дела и что ты умеешь?'
+    ];
+
+    function renderWelcome() {
+      msgBox.innerHTML = `
+        <div class="bs-tako-welcome">
+          <div class="bs-tako-welcome-label">С чего начнем?</div>
+          ${STARTERS.map(q => `
+            <button class="bs-tako-prompt-card" data-q="${q.replace(/"/g, '&quot;')}">
+              <span>${q}</span>
+              <span style="color:#6b7280;flex-shrink:0;">${SVG.arrow}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      msgBox.querySelectorAll('.bs-tako-prompt-card').forEach(btn => {
+        btn.onclick = () => sendMessage(btn.getAttribute('data-q'));
+      });
+    }
+
+    function appendBubble(role, text) {
+      const welcome = msgBox.querySelector('.bs-tako-welcome');
+      if (welcome) welcome.remove();
+      const div = document.createElement('div');
+      div.className = 'bs-tako-msg ' + role;
+      if (role === 'ai' && text.includes('```')) {
+        const parts = text.split(/```(?:python|py)?\n?|```/i);
+        div.innerHTML = '';
+        parts.forEach((part, idx) => {
+          if (!part.trim()) return;
+          if (idx % 2 === 1) {
+            const pre = document.createElement('pre');
+            pre.textContent = part.trim();
+            div.appendChild(pre);
+          } else {
+            const p = document.createElement('div');
+            p.textContent = part.trim();
+            div.appendChild(p);
+          }
+        });
+      } else {
+        div.textContent = text;
+      }
+      msgBox.appendChild(div);
+      msgBox.scrollTop = msgBox.scrollHeight;
+      return div;
+    }
+
+    function updateLocalMemory(text) {
+      const nameMatch = text.match(/меня\s+зовут\s+([А-Яа-яA-Za-zЁё0-9_-]+)/i);
+      if (nameMatch) userMemory.name = nameMatch[1];
+      const ageMatch = text.match(/мне\s+(\d{1,2})\s*(?:год|года|лет)/i);
+      if (ageMatch) userMemory.age = ageMatch[1];
+    }
+
+    function smartFallbackReply(userText) {
+      const low = userText.toLowerCase();
+      updateLocalMemory(userText);
+
+      if (low.includes('калькулятор') && (low.includes('python') || low.includes('питон'))) {
+        return 'Вот рабочий калькулятор на Python:\n```python\na = float(input("Первое число: "))\nop = input("Операция (+, -, *, /): ")\nb = float(input("Второе число: "))\n\nif op == "+":\n    print("Результат:", a + b)\nelif op == "-":\n    print("Результат:", a - b)\nelif op == "*":\n    print("Результат:", a * b)\nelif op == "/":\n    print("Результат:", a / b if b != 0 else "Ошибка: деление на ноль")\nelse:\n    print("Неизвестная операция")\n```';
+      }
+      if (low.includes('как меня зовут') || low.includes('кто я') || low.includes('сколько мне лет')) {
+        if (userMemory.name || userMemory.age) {
+          const parts = [];
+          if (userMemory.name) parts.push('тебя зовут ' + userMemory.name);
+          if (userMemory.age) parts.push('тебе ' + userMemory.age + ' лет');
+          return 'Я всё запомнил: ' + parts.join(', ') + '.';
+        }
+        return 'Ты пока не назвал своё имя и возраст. Напиши, например: «Меня зовут Даня, мне 10 лет», и я запомню.';
+      }
+      if (low.includes('меня зовут') || /мне\s+\d+/.test(low)) {
+        const greetName = userMemory.name ? userMemory.name : 'друг';
+        const ageInfo = userMemory.age ? ' (' + userMemory.age + ' лет)' : '';
+        return 'Приятно познакомиться, ' + greetName + ageInfo + '! Я запомнил это. О чём хочешь пообщаться или какой код написать?';
+      }
+      if (low.includes('иде') && (low.includes('видео') || low.includes('beatsnap') || low.includes('ролик'))) {
+        return 'Вот 5 идей для видео в BeatSnap:\n1. Покажи за 15 секунд, как создавалась новая функция приложения.\n2. Сними реакцию на первый комментарий под прошлым роликом.\n3. Сделай мини-туториал по монтажу с резким переходом под бит.\n4. Проведи опрос подписчиков в комментариях, что добавить дальше.\n5. Сними челлендж на скорость с другом.';
+      }
+      if (low.includes('привет') || low.includes('как дела') || low.includes('здравствуй')) {
+        const n = userMemory.name ? ', ' + userMemory.name : '';
+        return 'Привет' + n + '! У меня всё отлично, работаю внутри BeatSnap. Могу написать код на Python, придумать идею для видео, решить пример или просто поболтать.';
+      }
+      const mathExpr = low.replace(/[^0-9+\-*/().]/g, '');
+      if (/^\d+[+\-*/]\d+/.test(mathExpr)) {
+        try {
+          const val = Function('"use strict";return (' + mathExpr + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            return 'Ответ: ' + val;
+          }
+        } catch (e) {}
+      }
+      return 'Я на связи' + (userMemory.name ? ', ' + userMemory.name : '') + '! Могу написать код на Python, придумать идеи для роликов в BeatSnap или ответить на вопрос — напиши подробнее, что нужно сделать.';
+    }
+
+    async function askFreeAI(userText) {
+      updateLocalMemory(userText);
+      const messagesPayload = history.slice(-10);
+
+      // 1. Попытка через анонимный OpenAI-совместимый шлюз llm7.io (без API-ключа)
+      try {
+        const ctrl1 = new AbortController();
+        const t1 = setTimeout(() => ctrl1.abort(), 9000);
+        const r1 = await fetch('https://api.llm7.io/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: messagesPayload
+          }),
+          signal: ctrl1.signal
+        });
+        clearTimeout(t1);
+        if (r1.ok) {
+          const data1 = await r1.json();
+          const ans1 = data1?.choices?.[0]?.message?.content?.trim();
+          if (ans1) return ans1;
+        }
+      } catch (e) {}
+
+      // 2. Попытка через Pollinations GET (без preflight CORS)
+      try {
+        const ctrl2 = new AbortController();
+        const t2 = setTimeout(() => ctrl2.abort(), 9000);
+        const contextStr = userMemory.name ? '[Имя пользователя: ' + userMemory.name + (userMemory.age ? ', возраст: ' + userMemory.age : '') + '] ' : '';
+        const prompt = encodeURIComponent('Ответь кратко на русском без смайликов. ' + contextStr + userText);
+        const r2 = await fetch('https://text.pollinations.ai/' + prompt, {
+          method: 'GET',
+          signal: ctrl2.signal
+        });
+        clearTimeout(t2);
+        if (r2.ok) {
+          const ans2 = (await r2.text()).trim();
+          if (ans2 && !ans2.startsWith('<!DOCTYPE') && ans2.length < 4000) return ans2;
+        }
+      } catch (e) {}
+
+      // 3. Встроенный резервный интеллект (никогда не выдает ошибку сети)
+      return smartFallbackReply(userText);
+    }
+
+    async function sendMessage(rawText) {
+      const text = (rawText !== undefined ? rawText : inputEl.value).trim();
+      if (!text) return;
+      inputEl.value = '';
+      inputEl.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      appendBubble('user', text);
+      history.push({ role: 'user', content: text });
+      const loadingBubble = appendBubble('ai', 'Думаю...');
+
+      const reply = await askFreeAI(text);
+      loadingBubble.remove();
+      appendBubble('ai', reply);
+      history.push({ role: 'assistant', content: reply });
+      sendBtn.disabled = false;
+    }
+
+    window.openBeatSnapTako = function() {
+      modal.classList.add('open');
+      if (!msgBox.children.length) renderWelcome();
+      setTimeout(() => inputEl.focus(), 100);
+    };
+
+    document.getElementById('bs-tako-close').onclick = () => modal.classList.remove('open');
+    document.getElementById('bs-tako-reset').onclick = () => {
+      history = history.slice(0, 1);
+      renderWelcome();
+    };
+    document.getElementById('bs-tako-idea').onclick = () => {
+      const pick = STARTERS[Math.floor(Math.random() * STARTERS.length)];
+      sendMessage(pick);
+    };
+    sendBtn.onclick = () => sendMessage();
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Перехватываем клик по кнопке AI над аватаркой
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-bs-ai], .bs-ai-btn, #bs-ai-trigger');
+      if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openBeatSnapTako();
+      }
+    }, true);
+
+    renderWelcome();
+  })();
+</script>
 </body>
 </html>
