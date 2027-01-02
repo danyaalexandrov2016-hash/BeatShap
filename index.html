@@ -8638,5 +8638,82 @@ document.addEventListener('DOMContentLoaded',init);
     obs.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+ <style>
+  #bs-floating-bar,
+  .bs-floating-bar,
+  [id*="floating-bar"] {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+</style>
+<script>
+  (function removeDuplicateOverlay() {
+    function nuke() {
+      document.querySelectorAll('#bs-floating-bar, .bs-floating-bar').forEach(el => el.remove());
+      document.querySelectorAll('body > div').forEach(el => {
+        const st = el.getAttribute('style') || '';
+        if (st.includes('z-index: 9998') || st.includes('z-index:9998')) {
+          el.remove();
+        }
+      });
+    }
+    nuke();
+    setInterval(nuke, 250);
+    new MutationObserver(nuke).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+ <!-- BeatSnap: Удаление зависшего плавающего слоя и правильное встраивание в каждый слайд -->
+<style>
+  #bs-floating-bar,
+  #bs-home-top,
+  [id*="floating-bar"],
+  [class*="floating-bar"] {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+
+<script>
+  (function fixScrollableRightColumn() {
+    function purgeFloating() {
+      const ids = ['bs-floating-bar', 'bs-home-top'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
+
+      document.querySelectorAll('body > div, #screen-home > div').forEach(el => {
+        if (el.id === 'bs-right-clean-marker') return;
+        const st = getComputedStyle(el);
+        const isFixed = st.position === 'fixed';
+        const r = parseFloat(st.right);
+        if (isFixed && !isNaN(r) && r >= 0 && r <= 40 && el.querySelector('.bs-clean-ai, .bs-clean-save, .bs-clean-disc')) {
+          el.remove();
+        }
+      });
+
+      document.querySelectorAll('.bs-clean-ai, .bs-clean-save, .bs-clean-disc').forEach(item => {
+        const parent = item.parentElement;
+        if (!parent) return;
+        const st = getComputedStyle(parent);
+        if (st.position === 'fixed' && !parent.closest('.post-card, .video-card, .reel-item, [data-post-id]')) {
+          parent.remove();
+        }
+      });
+    }
+
+    purgeFloating();
+    setInterval(purgeFloating, 300);
+
+    const obs = new MutationObserver(() => {
+      purgeFloating();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+ 
 </body>
 </html>
