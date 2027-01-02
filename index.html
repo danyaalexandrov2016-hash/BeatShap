@@ -8714,6 +8714,43 @@ document.addEventListener('DOMContentLoaded',init);
     obs.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
- 
+ <script>
+  (function nukeFloatingOverlay() {
+    function clean() {
+      const ids = [
+        'bs-floating-bar', 'bs-float-bar', 'bs-overlay-bar', 'bs-right-overlay',
+        'bs-ai-float', 'bs-save-float', 'bs-disc-float', 'tiktok-overlay-bar'
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+      });
+
+      document.querySelectorAll('body > div, body > aside, body > section').forEach(el => {
+        if (!el || el.id === 'app' || el.classList.contains('modal') || el.classList.contains('nav') || el.classList.contains('bottom-nav')) return;
+        const st = window.getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        if (st.position === 'fixed' && rect.width > 0 && rect.width < 120 && rect.right >= window.innerWidth - 60 && rect.height > 80) {
+          el.remove();
+        }
+      });
+
+      document.querySelectorAll('[style*="position: fixed"], [style*="position:fixed"]').forEach(el => {
+        if (el.closest('.modal') || el.closest('.sheet') || el.closest('nav')) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.width < 120 && rect.right >= window.innerWidth - 60 && rect.height > 40) {
+          el.remove();
+        }
+      });
+    }
+
+    clean();
+    setInterval(clean, 200);
+    const obs = new MutationObserver(clean);
+    if (document.body) {
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  })();
+</script>
 </body>
 </html>
