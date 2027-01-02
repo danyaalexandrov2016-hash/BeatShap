@@ -1753,6 +1753,479 @@ document.addEventListener('DOMContentLoaded',init);
     $('author-profile-screen').classList.add('open');
   };
 </script>
+<style>
+  #screen-profile .page-scroll {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .tt-prof-wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    background: #fff;
+    min-height: 100%;
+    padding-bottom: 24px;
+  }
+  .tt-banner {
+    height: 148px;
+    background: linear-gradient(135deg, #0038a8 0%, #0084ff 55%, #00d2ff 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .tt-top-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.42);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .tt-head-area {
+    padding: 0 18px 14px;
+    position: relative;
+  }
+  .tt-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .tt-names {
+    padding-top: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .tt-display-name {
+    font-size: 24px;
+    font-weight: 900;
+    color: #111;
+    line-height: 1.15;
+    word-break: break-word;
+  }
+  .tt-handle {
+    font-size: 14px;
+    color: #6b7280;
+    margin-top: 3px;
+  }
+  .tt-verified-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #4b5563;
+    margin-top: 5px;
+    font-weight: 600;
+  }
+  .tt-avatar-box {
+    position: relative;
+    margin-top: -46px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .tt-avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 3px #00a8ff;
+    object-fit: cover;
+    background: linear-gradient(135deg, #0051ff, #00d2ff);
+    color: #fff;
+    font-size: 36px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-avatar-plus {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #00a8ff;
+    color: #fff;
+    border: 2.5px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tt-stats-row {
+    display: flex;
+    gap: 28px;
+    margin: 14px 0 12px;
+  }
+  .tt-stat-item strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #111;
+  }
+  .tt-stat-item span {
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .tt-bio {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #1f2937;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+  .tt-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .tt-pill-btn {
+    background: #f1f2f5;
+    color: #111;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tt-pill-btn:hover {
+    background: #e5e7eb;
+  }
+  .tt-tabs-bar {
+    display: flex;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+    margin-top: 8px;
+  }
+  .tt-tab-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #888;
+    cursor: pointer;
+    position: relative;
+  }
+  .tt-tab-btn.active {
+    color: #111;
+  }
+  .tt-tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 25%;
+    right: 25%;
+    height: 2.5px;
+    background: #111;
+    border-radius: 2px;
+  }
+  .tt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding-top: 2px;
+  }
+  @media (min-width: 680px) {
+    .tt-banner { height: 190px; border-radius: 0 0 18px 18px; }
+    .tt-avatar { width: 116px; height: 116px; }
+    .tt-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 18px; }
+    .tt-card { border-radius: 10px; }
+  }
+  .tt-card {
+    aspect-ratio: 3 / 4;
+    background: #111;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .tt-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .tt-card-views {
+    position: absolute;
+    left: 8px;
+    bottom: 7px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tt-menu-popup {
+    position: absolute;
+    top: 56px;
+    right: 16px;
+    background: #fff;
+    color: #111;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    border: 1px solid #eee;
+    z-index: 40;
+    min-width: 210px;
+    overflow: hidden;
+    display: none;
+  }
+  .tt-menu-popup.open {
+    display: block;
+  }
+  .tt-menu-item {
+    padding: 13px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .tt-menu-item:last-child {
+    border-bottom: 0;
+    color: #e11d48;
+  }
+  .tt-menu-item:hover {
+    background: #f9fafb;
+  }
+</style>
 
+<div class="modal center" id="tt-edit-modal" onclick="if(event.target===this) closeModal('tt-edit-modal')">
+  <div class="sheet" style="background:#fff;color:#111;">
+    <div class="sheet-head" style="color:#111;">
+      <span>Изменить профиль</span>
+      <span class="close-btn" style="color:#111;" onclick="closeModal('tt-edit-modal')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </span>
+    </div>
+    <label style="font-size:12px;color:#555;font-weight:600;">Отображаемое имя</label>
+    <input class="field" id="tt-edit-name" style="background:#f3f4f6;color:#111;border-color:#d1d5db;" placeholder="Введите имя">
+    <label style="font-size:12px;color:#555;font-weight:600;">Username</label>
+    <input class="field" id="tt-edit-username" style="background:#f3f4f6;color:#111;border-color:#d1d5db;" placeholder="username">
+    <label style="font-size:12px;color:#555;font-weight:600;">Описание (Био)</label>
+    <textarea class="field" id="tt-edit-bio" rows="3" style="background:#f3f4f6;color:#111;border-color:#d1d5db;resize:none;" placeholder="Расскажите о себе"></textarea>
+    <label style="font-size:12px;color:#555;font-weight:600;">Новая аватарка</label>
+    <input class="field" id="tt-edit-avatar" type="file" accept="image/*" style="background:#f3f4f6;color:#111;border-color:#d1d5db;">
+    <label style="font-size:12px;color:#555;font-weight:600;">Обложка профиля (баннер)</label>
+    <input class="field" id="tt-edit-banner" type="file" accept="image/*" style="background:#f3f4f6;color:#111;border-color:#d1d5db;">
+    <button class="primary-btn" id="tt-save-prof-btn" onclick="ttSaveProfile()">Сохранить изменения</button>
+  </div>
+</div>
+
+<script>
+  (function upgradeTikTokProfile() {
+    let activeProfTab = 'posts';
+
+    const ICONS = {
+      pencil: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+      menu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+      logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+      plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00a8ff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>',
+      grid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      heart: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+      play: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
+    };
+
+    function getExtraKey() {
+      return 'beatsnap_prof_extra_' + (userProfile ? userProfile.id : '0');
+    }
+    function getExtra() {
+      try { return JSON.parse(localStorage.getItem(getExtraKey()) || '{}'); } catch { return {}; }
+    }
+    function setExtra(obj) {
+      localStorage.setItem(getExtraKey(), JSON.stringify({ ...getExtra(), ...obj }));
+    }
+
+    function videoCoverUrl(url) {
+      const s = String(url || '');
+      if (s.includes('/image/upload/')) return s;
+      return s
+        .replace('/video/upload/', '/video/upload/so_0,f_jpg,q_auto/')
+        .replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.jpg');
+    }
+
+    window.ttToggleMenu = function(e) {
+      e.stopPropagation();
+      document.getElementById('tt-prof-menu')?.classList.toggle('open');
+    };
+    document.addEventListener('click', () => {
+      document.getElementById('tt-prof-menu')?.classList.remove('open');
+    });
+
+    window.ttSwitchProfTab = function(tab) {
+      activeProfTab = tab;
+      renderProfile();
+    };
+
+    window.ttOpenEditModal = function() {
+      if (!userProfile) return;
+      const ex = getExtra();
+      document.getElementById('tt-edit-name').value = ex.displayName || userProfile.username || '';
+      document.getElementById('tt-edit-username').value = userProfile.username || '';
+      document.getElementById('tt-edit-bio').value = ex.bio || '';
+      document.getElementById('tt-edit-avatar').value = '';
+      document.getElementById('tt-edit-banner').value = '';
+      document.getElementById('tt-edit-modal').classList.add('open');
+    };
+
+    window.ttQuickAvatar = function() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        try {
+          const up = await cloudUpload(f, 'image');
+          userProfile.avatarUrl = up.secure_url;
+          setExtra({ avatarUrl: up.secure_url });
+          try { await api('/me', { method: 'PATCH', body: JSON.stringify({ avatarUrl: up.secure_url }) }); } catch {}
+          renderProfile();
+        } catch (err) {
+          alert('Не удалось загрузить фото: ' + err.message);
+        }
+      };
+      inp.click();
+    };
+
+    window.ttSaveProfile = async function() {
+      const btn = document.getElementById('tt-save-prof-btn');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const newDisplay = document.getElementById('tt-edit-name').value.trim();
+        const newUser = document.getElementById('tt-edit-username').value.trim().replace(/^@/, '').toLowerCase();
+        const newBio = document.getElementById('tt-edit-bio').value.trim();
+        const avFile = document.getElementById('tt-edit-avatar').files[0];
+        const bnFile = document.getElementById('tt-edit-banner').files[0];
+
+        const patch = {};
+        if (newDisplay) setExtra({ displayName: newDisplay });
+        setExtra({ bio: newBio });
+
+        if (avFile) {
+          const upAv = await cloudUpload(avFile, 'image');
+          userProfile.avatarUrl = upAv.secure_url;
+          patch.avatarUrl = upAv.secure_url;
+          setExtra({ avatarUrl: upAv.secure_url });
+        }
+        if (bnFile) {
+          const upBn = await cloudUpload(bnFile, 'image');
+          setExtra({ bannerUrl: upBn.secure_url });
+        }
+        if (newUser && newUser !== userProfile.username) {
+          userProfile.username = newUser;
+          patch.username = newUser;
+        }
+        if (Object.keys(patch).length) {
+          try { await api('/me', { method: 'PATCH', body: JSON.stringify(patch) }); } catch {}
+        }
+        closeModal('tt-edit-modal');
+        renderProfile();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить изменения';
+      }
+    };
+
+    window.renderProfile = function() {
+      const c = document.getElementById('profile-container');
+      if (!c) return;
+      if (!userProfile) { c.innerHTML = ''; return; }
+
+      const ex = getExtra();
+      const avatarSrc = ex.avatarUrl || userProfile.avatarUrl || '';
+      const displayName = ex.displayName || userProfile.username;
+      const bioText = ex.bio || 'Автор контента в BeatSnap';
+      const bannerStyle = ex.bannerUrl ? `background-image:url('${esc(ex.bannerUrl)}')` : '';
+
+      const mine = posts.filter(p => p.authorId === userProfile.id);
+      const likedList = posts.filter(p => p.liked);
+      const totalLikes = mine.reduce((a, p) => a + (Number(p.likes) || 0), 0);
+      const followersCount = Number(userProfile.followers ?? userProfile.followersCount ?? 0);
+      const followingCount = Number(userProfile.following ?? userProfile.followingCount ?? 0);
+
+      const listToShow = activeProfTab === 'liked' ? likedList : mine;
+
+      const cardsHtml = listToShow.length
+        ? listToShow.map(p => `
+            <div class="tt-card" onclick="openSearchPost(${p.id})">
+              <img src="${esc(videoCoverUrl(p.videoUrl))}" loading="lazy" onerror="this.style.background='#1f2937'">
+              <div class="tt-card-views">${ICONS.play} ${metric(p.views || p.likes)}</div>
+            </div>`).join('')
+        : `<div style="grid-column:1/-1;text-align:center;color:#888;padding:42px 16px;font-size:14px;">
+            ${activeProfTab === 'liked' ? 'Понравившихся видео пока нет' : 'Опубликуйте первое видео через кнопку внизу экрана'}
+           </div>`;
+
+      c.innerHTML = `
+        <div class="tt-prof-wrap">
+          <div class="tt-banner" style="${bannerStyle}">
+            <button class="tt-top-btn" title="Редактировать" onclick="ttOpenEditModal()">${ICONS.pencil}</button>
+            <button class="tt-top-btn" title="Меню" onclick="ttToggleMenu(event)">${ICONS.menu}</button>
+            <div class="tt-menu-popup" id="tt-prof-menu">
+              <div class="tt-menu-item" onclick="ttOpenEditModal()">${ICONS.pencil} Изменить профиль</div>
+              <div class="tt-menu-item" onclick="logoutProfile()">${ICONS.logout} Выйти из аккаунта</div>
+            </div>
+          </div>
+          <div class="tt-head-area">
+            <div class="tt-top-row">
+              <div class="tt-names">
+                <div class="tt-display-name">${esc(displayName)}</div>
+                <div class="tt-handle">@${esc(userProfile.username)}</div>
+                <div class="tt-verified-line">${ICONS.check} Профиль BeatSnap</div>
+              </div>
+              <div class="tt-avatar-box" onclick="ttQuickAvatar()" title="Сменить фото">
+                ${avatarSrc
+                  ? `<img class="tt-avatar" src="${esc(avatarSrc)}">`
+                  : `<div class="tt-avatar">${esc(userProfile.username[0].toUpperCase())}</div>`}
+                <div class="tt-avatar-plus">${ICONS.plus}</div>
+              </div>
+            </div>
+            <div class="tt-stats-row">
+              <div class="tt-stat-item"><strong>${metric(followingCount)}</strong><span>Подписки</span></div>
+              <div class="tt-stat-item"><strong>${metric(followersCount)}</strong><span>Подписчики</span></div>
+              <div class="tt-stat-item"><strong>${metric(totalLikes)}</strong><span>Лайки</span></div>
+            </div>
+            <div class="tt-bio">${esc(bioText)}</div>
+            <div class="tt-btn-row">
+              <button class="tt-pill-btn" onclick="ttOpenEditModal()">Изменить профиль</button>
+              <button class="tt-pill-btn" onclick="navigator.clipboard?.writeText(location.origin+location.pathname);alert('Ссылка на профиль скопирована')">Поделиться профилем</button>
+            </div>
+          </div>
+          <div class="tt-tabs-bar">
+            <div class="tt-tab-btn ${activeProfTab === 'posts' ? 'active' : ''}" onclick="ttSwitchProfTab('posts')">${ICONS.grid} Публикации (${mine.length})</div>
+            <div class="tt-tab-btn ${activeProfTab === 'liked' ? 'active' : ''}" onclick="ttSwitchProfTab('liked')">${ICONS.heart} Понравившиеся (${likedList.length})</div>
+          </div>
+          <div class="tt-grid">${cardsHtml}</div>
+        </div>
+      `;
+    };
+
+    if (userProfile) renderProfile();
+  })();
+</script>
+ 
 </body>
 </html>
